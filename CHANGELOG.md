@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.3 — 2026-11-28
+
 - Link checker: link text may now contain balanced brackets one level deep, so both
   targets of a linked image `[![alt](img.png)](target.md)`, the form PROJECT.example.md
   recommends for evidence images, are checked, as is `[text [x]](target.md)`. Before,
