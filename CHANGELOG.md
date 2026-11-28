@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Link checker: link text may now contain balanced brackets one level deep, so both
+  targets of a linked image `[![alt](img.png)](target.md)`, the form PROJECT.example.md
+  recommends for evidence images, are checked, as is `[text [x]](target.md)`. Before,
+  the outer target was skipped and bracketed text matched nothing. Regression tests
+  cover both and a stray `[` before a link (#86).
+
 ## 0.15.2 — 2026-11-26
 
 - Link checker: a code span that wraps onto the next line of a paragraph is now blanked
