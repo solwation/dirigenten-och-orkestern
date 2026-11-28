@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Link checker: a destination in angle brackets may now contain spaces,
+  `[x](<my file.md>)`, also in a reference definition, and a bare destination keeps
+  parentheses balanced one level deep, `[p](a(b).md)`. Before, the first form was not
+  matched at all and the second was cut at the first `)` and reported missing.
+  Regression tests cover both (#87).
+
 ## 0.15.3 — 2026-11-28
 
 - Link checker: link text may now contain balanced brackets one level deep, so both
