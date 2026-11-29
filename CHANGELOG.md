@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- `scripts/prune-worktrees.sh` now inspects and archives nested git repositories
+  (submodules and nested clones) inside each candidate checkout instead of losing their
+  unpublished work. Uncommitted or untracked submodule files previously produced a
+  0-byte superproject patch under `--apply --archive`, unpushed submodule commits and
+  nested clones were not bundled, and a submodule holding only a stash classified the
+  enclosing checkout as `integrated`. Nested dirty files, stashes, unmerged commits and
+  open-issue references now contribute to classification, `--archive` writes
+  `__<subpath>.{bundle,patch}` via a temporary index without mutating live checkouts on
+  failure, and clean initialized submodules still classify as `integrated`. Regression
+  tests cover dirty/untracked submodule edits, unpushed commits, stashes and clean
+  submodules (#88).
+
 ## 0.15.4 — 2026-11-28
 
 - Link checker: a destination in angle brackets may now contain spaces,

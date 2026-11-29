@@ -180,6 +180,83 @@ class PruneWorktreesTests(unittest.TestCase):
             self.assertEqual((restored / f"stashed{n}.txt").read_text(), f"work {n}\n")
             git("reset", "-q", "--hard", cwd=restored)
 
+    def test_submodule_unpublished_work_is_kept_and_archived_and_clean_integrated(self):
+        git("init", "-q", "--bare", "-b", "main", "lib.git", cwd=self.tmp)
+        git("clone", "-q", "lib.git", "lib-src", cwd=self.tmp)
+        (self.tmp / "lib-src" / "f.txt").write_text("base\n")
+        git("add", "f.txt", cwd=self.tmp / "lib-src")
+        git("commit", "-q", "-m", "lib init", cwd=self.tmp / "lib-src")
+        git("push", "-q", "origin", "main", cwd=self.tmp / "lib-src")
+        allow = ("-c", "protocol.file.allow=always")
+        git(*allow, "submodule", "add", "-q", str(self.tmp / "lib.git"), "lib", cwd=self.main)
+        git("commit", "-q", "-m", "add lib", cwd=self.main)
+        git("push", "-q", "origin", "main", cwd=self.main)
+
+        def make_wt(name):
+            wt = self.worktree(name, age_hours=3)
+            git(*allow, "submodule", "update", "-q", "--init", cwd=wt)
+            return wt
+
+        wt_clean = make_wt("sub-clean")
+        wt_dirty = make_wt("sub-dirty")
+        (wt_dirty / "lib" / "f.txt").write_text("edited in submodule\n")
+        (wt_dirty / "lib" / "new.txt").write_text("untracked in submodule\n")
+
+        wt_commit = make_wt("sub-commit")
+        (wt_commit / "lib" / "f.txt").write_text("committed in submodule\n")
+        git("add", "f.txt", cwd=wt_commit / "lib")
+        git("commit", "-q", "-m", "submodule commit", cwd=wt_commit / "lib")
+        sub_sha = git("rev-parse", "HEAD", cwd=wt_commit / "lib")
+
+        wt_stash = make_wt("sub-stash")
+        (wt_stash / "lib" / "stashed.txt").write_text("stashed in submodule\n")
+        git("add", "stashed.txt", cwd=wt_stash / "lib")
+        git("stash", "-q", cwd=wt_stash / "lib")
+        self.assertEqual(git("status", "--porcelain", cwd=wt_stash), "")
+
+        args = ("--min-age", "0")
+        rows, _ = self.run_script(*args)
+        self.assertEqual(rows["sub-clean"][0], "integrated")
+        self.assertEqual(rows["sub-dirty"][0], "unproven")
+        self.assertEqual(rows["sub-commit"][0], "unproven")
+        self.assertEqual(rows["sub-stash"][0], "unproven")
+
+        # --apply without --archive removes only sub-clean and preserves all three unproven ones
+        self.run_script(*args, "--apply")
+        self.assertFalse(wt_clean.exists())
+        self.assertTrue(wt_dirty.exists())
+        self.assertTrue(wt_commit.exists())
+        self.assertTrue(wt_stash.exists())
+
+        # --apply --archive preserves patches and bundles for nested submodule work
+        archive = self.tmp / "archive"
+        self.run_script(*args, "--apply", "--archive", str(archive))
+        self.assertFalse(wt_dirty.exists())
+        self.assertFalse(wt_commit.exists())
+        self.assertFalse(wt_stash.exists())
+
+        dirty_patch = archive / "root__sub-dirty__lib.patch"
+        self.assertTrue(dirty_patch.exists() and dirty_patch.stat().st_size > 0)
+        restored_lib = self.tmp / "restored-lib"
+        git("clone", "-q", str(self.tmp / "lib.git"), str(restored_lib), cwd=self.tmp)
+        git("apply", str(dirty_patch), cwd=restored_lib)
+        self.assertEqual((restored_lib / "f.txt").read_text(), "edited in submodule\n")
+        self.assertEqual((restored_lib / "new.txt").read_text(), "untracked in submodule\n")
+
+        commit_bundle = archive / "root__sub-commit__lib.bundle"
+        self.assertTrue(commit_bundle.exists())
+        git("reset", "-q", "--hard", cwd=restored_lib)
+        git("clean", "-q", "-fd", cwd=restored_lib)
+        git("fetch", "-q", str(commit_bundle), "HEAD:refs/heads/recovered", cwd=restored_lib)
+        self.assertEqual(git("rev-parse", "recovered", cwd=restored_lib), sub_sha)
+
+        stash_bundle = archive / "root__sub-stash__lib.bundle"
+        self.assertTrue(stash_bundle.exists())
+        git("fetch", "-q", str(stash_bundle),
+            "refs/orchestra-stash/*:refs/orchestra-stash/*", cwd=restored_lib)
+        git("stash", "apply", "-q", "refs/orchestra-stash/0", cwd=restored_lib)
+        self.assertEqual((restored_lib / "stashed.txt").read_text(), "stashed in submodule\n")
+
 
 if __name__ == "__main__":
     unittest.main()
