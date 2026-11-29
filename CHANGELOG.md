@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `scripts/prune-worktrees.sh` now checks every local branch name and unmerged commit
+  subject in a standalone clone (and in nested repositories) for open-issue references,
+  not only `HEAD`. A clone checked out on `main` while holding an unmerged branch or
+  commit for an open issue was classified as `unproven` and removed by
+  `--apply --archive`; worktrees still inspect only their own branch and `HEAD`. A
+  regression test covers non-`HEAD` open-issue branches and commits (#89).
+
 - `scripts/prune-worktrees.sh` now inspects and archives nested git repositories
   (submodules and nested clones) inside each candidate checkout instead of losing their
   unpublished work. Uncommitted or untracked submodule files previously produced a

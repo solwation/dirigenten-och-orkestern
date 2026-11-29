@@ -85,6 +85,21 @@ lookup_issue() { # slug number -> state
   printf '%s' "${issue_state[$key]}"
 }
 
+issue_nums() { # dir base head_branch refs -> sorted unique issue numbers
+  local dir=$1 rbase=$2 hbr=$3 rrefs=$4 r
+  {
+    printf '%s\n' "$hbr" | grep -oE '[0-9]{1,6}$'
+    for r in $rrefs; do
+      case "$r" in refs/heads/*) printf '%s\n' "${r#refs/heads/}" | grep -oE '[0-9]{1,6}$' ;; esac
+      if [ -n "$rbase" ]; then
+        git -C "$dir" log --format=%s "$rbase..$r" 2>/dev/null
+      else
+        git -C "$dir" log --format=%s "$r" 2>/dev/null
+      fi | grep -oE '#[0-9]+' | tr -d '#'
+    done
+  } | sort -un
+}
+
 nested_repos() { # dir -> nested git checkouts belonging to dir (submodules, nested clones)
   local dir=$1 dir_common=${common_of[$1]:-} g s s_common skip o
   [ -z "$dir_common" ] && dir_common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
@@ -218,7 +233,7 @@ for d in "${candidates[@]}"; do
       new=$((new + $(git -C "$d" cherry "$base" "$ref" 2>/dev/null | grep -c '^+')))
     done
     ahead=$top_ahead
-    nums=$( { printf '%s\n' "$branch" | grep -oE '[0-9]{1,6}$'; git -C "$d" log --format=%s "$base..HEAD" 2>/dev/null | grep -oE '#[0-9]+' | tr -d '#'; } | sort -un)
+    nums=$(issue_nums "$d" "$base" "$branch" "$refs")
     open=0
     for n in $nums; do
       st=unknown
@@ -263,7 +278,7 @@ for d in "${candidates[@]}"; do
         s_ah=$(git -C "$s" rev-list --count $s_rf 2>/dev/null || echo 0)
         s_nw=$s_ah
       fi
-      s_nums=$( { printf '%s\n' "$s_br" | grep -oE '[0-9]{1,6}$'; [ -n "$s_b" ] && git -C "$s" log --format=%s "$s_b..HEAD" 2>/dev/null | grep -oE '#[0-9]+' | tr -d '#'; } | sort -un)
+      s_nums=$(issue_nums "$s" "$s_b" "$s_br" "$s_rf")
       for n in $s_nums; do
         st=unknown
         if [ $noissues -eq 0 ] && [ -n "$s_slug" ]; then st=$(lookup_issue "$s_slug" "$n"); fi

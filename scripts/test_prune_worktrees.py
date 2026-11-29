@@ -116,6 +116,43 @@ class PruneWorktreesTests(unittest.TestCase):
         self.assertFalse(paths["issue-8"].exists())
         self.assertTrue((archive / "root__issue-8.patch").exists())
 
+    def test_clone_with_open_issue_on_non_head_branch_is_active(self):
+        bindir = self.tmp / "bin"
+        bindir.mkdir()
+        gh = bindir / "gh"  # issues 57 (branch name) and 58 (commit subject) are open
+        gh.write_text('#!/bin/sh\ncase "$2" in */issues/57|*/issues/58) echo open ;;'
+                      ' *) echo closed ;; esac\n')
+        gh.chmod(0o755)
+        env = dict(ENV, PATH=f"{bindir}{os.pathsep}{ENV['PATH']}")
+
+        def make_clone(name, branch_name, msg):
+            c = self.root / name
+            git("clone", "-q", str(self.tmp / "origin.git"), str(c), cwd=self.tmp)
+            git("remote", "set-url", "origin", "https://github.com/example/demo.git", cwd=c)
+            git("checkout", "-q", "-b", branch_name, cwd=c)
+            (c / "work.txt").write_text("in progress\n")
+            git("add", "work.txt", cwd=c)
+            git("commit", "-q", "-m", msg, cwd=c)
+            git("checkout", "-q", "main", cwd=c)
+            return c
+
+        c_branch = make_clone("clone-branch", "issue-57", "wip")
+        c_commit = make_clone("clone-commit", "feature", "fix (#58)")
+        c_closed = make_clone("clone-closed", "issue-8", "done (#8)")
+
+        args = ("--no-fetch", "--min-age", "0")
+        rows, _ = self.run_script(*args, issues=True, env=env)
+        self.assertEqual(rows["clone-branch"][0], "active")
+        self.assertEqual(rows["clone-commit"][0], "active")
+        self.assertEqual(rows["clone-closed"][0], "unproven")
+
+        archive = self.tmp / "archive"
+        self.run_script(*args, "--apply", "--archive", str(archive), issues=True, env=env)
+        self.assertTrue(c_branch.exists())
+        self.assertTrue(c_commit.exists())
+        self.assertFalse(c_closed.exists())
+        self.assertTrue((archive / "root__clone-closed.bundle").exists())
+
     def test_apply_deletes_branch_delivered_as_cherry_pick(self):
         path = self.root / "issue-5"
         git("worktree", "add", "-q", "-b", "issue-5", str(path), "origin/main", cwd=self.main)
