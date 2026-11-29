@@ -21,6 +21,15 @@
   tests cover dirty/untracked submodule edits, unpushed commits, stashes and clean
   submodules (#88).
 
+- Link checker: `scripts/check-links.py` now ignores headings and links inside
+  fenced code blocks (`` ``` `` and `~~~`) indented 4+ spaces within list items or
+  nested inside blockquotes (including GitHub alerts), closing blockquoted fences
+  when the enclosing blockquote ends while preserving nested-fence length/marker and
+  info-string rules. Wrapped links in list items and blockquotes outside fenced code
+  blocks—including destinations wrapping across `> ` continuation lines—continue to be
+  checked, with regression tests covering list-item, blockquote, combined, and wrapped
+  cases (#90).
+
 ## 0.15.4 — 2026-11-28
 
 - Link checker: a destination in angle brackets may now contain spaces,
