@@ -30,6 +30,15 @@
   checked, with regression tests covering list-item, blockquote, combined, and wrapped
   cases (#90).
 
+- Link checker: `slug()` in `scripts/check-links.py` now protects inline code spans
+  from HTML-tag, link and emphasis stripping (so headings like `` ## Avoid raw `<img>`
+  tags `` and `` ## Syntax `[alt](url)` `` keep `img` and `alturl`), strips links and
+  linked images in headings using the full `LINK` pattern (bracketed link text,
+  angle-bracket destinations with spaces and balanced parentheses), and removes paired
+  non-intraword underscore emphasis (`_word_`, `__word__`) while keeping intraword
+  `foo_bar` and inline-code underscores, matching GitHub. Regression tests cover all
+  three (#91).
+
 ## 0.15.4 — 2026-11-28
 
 - Link checker: a destination in angle brackets may now contain spaces,

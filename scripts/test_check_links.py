@@ -109,6 +109,45 @@ class ScanTests(unittest.TestCase):
         anchors, _ = self.scan("# Foo\n# Foo-1\n# Foo\n# Foo\n")
         self.assertEqual(anchors, {"foo", "foo-1", "foo-2", "foo-3"})
 
+    def test_heading_slug_preserves_inline_code_text(self):
+        anchors, _ = self.scan(
+            "## Avoid raw `<img>` tags\n"
+            "## Replace `<release>`\n"
+            "## Syntax `[alt](url)`\n"
+            "## Code `_literal_` and `` `quoted` ``\n"
+            "## Real <span>tag</span>\n"
+        )
+        self.assertEqual(anchors, {
+            "avoid-raw-img-tags",
+            "replace-release",
+            "syntax-alturl",
+            "code-_literal_-and-quoted",
+            "real-tag",
+        })
+
+    def test_heading_slug_with_complex_links_and_underscore_emphasis(self):
+        anchors, links = self.scan(
+            "## Helper [foo](a(1).md) guide\n"
+            "## Linked [a [b]](<my file.md>) and [![alt](i.png)](t.md)\n"
+            "## See [`INSTALL.md`](INSTALL.md)\n"
+            "## Check _this_ and __that__ and ___both___ and foo_bar\n"
+            "## Single _ underscore\n"
+        )
+        self.assertEqual(anchors, {
+            "helper-foo-guide",
+            "linked-a-b-and-alt",
+            "see-installmd",
+            "check-this-and-that-and-both-and-foo_bar",
+            "single-_-underscore",
+        })
+        self.assertEqual(links, [
+            (1, "a(1).md"),
+            (2, "my file.md"),
+            (2, "i.png"),
+            (2, "t.md"),
+            (3, "INSTALL.md"),
+        ])
+
     def test_indented_fences_in_list_items_hide_headings_and_links(self):
         for marker in ("`", "~"):
             with self.subTest(marker=marker):

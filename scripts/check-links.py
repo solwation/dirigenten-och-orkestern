@@ -34,12 +34,32 @@ LINK = re.compile(r"!?\[(" + TEXT + r")\]\(\s*" + DEST + r"(?:\s+(?:\"[^\"]*\"|'
 REFDEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*" + DEST + r"(?:\s+.*)?$")
 LIST_ITEM = re.compile(r"^( {0,3})((?:[-*+]|\d{1,9}[.)])([ \t]+|$))")
 HTML_TAGS = re.compile(r"<[^>]+>")
+EMPH_UNDERSCORE = re.compile(r"(?<![0-9A-Za-z_])(__?)(?=\S)(.+?)(?<=\S)\1(?![0-9A-Za-z_])")
+ESCAPED_PUNCT = re.compile(r"\\([!\"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~])")
 
 
 def slug(text):
     """GitHub heading slug: lowercase, drop punctuation except - and _, spaces to -."""
-    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
-    text = HTML_TAGS.sub("", text).replace("`", "").replace("*", "").lower()
+    codes = []
+
+    def save_code(m):
+        c = m.group(2)
+        if len(c) >= 2 and c.startswith(" ") and c.endswith(" ") and c.strip(" "):
+            c = c[1:-1]
+        codes.append(c)
+        return "\x00%d\x00" % (len(codes) - 1)
+
+    text = INLINE_CODE.sub(save_code, text)
+    for _ in range(2):
+        text = LINK.sub(r"\1", text)
+    text = HTML_TAGS.sub("", text)
+    while True:
+        nxt = EMPH_UNDERSCORE.sub(r"\2", text)
+        if nxt == text:
+            break
+        text = nxt
+    text = ESCAPED_PUNCT.sub(r"\1", text).replace("*", "").replace("`", "")
+    text = re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], text).lower()
     out = []
     for ch in text:
         if ch.isalnum() or ch in "-_":
