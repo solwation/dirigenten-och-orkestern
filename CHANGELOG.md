@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.5 — 2026-11-30
+
 - `scripts/prune-worktrees.sh` now checks every local branch name and unmerged commit
   subject in a standalone clone (and in nested repositories) for open-issue references,
   not only `HEAD`. A clone checked out on `main` while holding an unmerged branch or
