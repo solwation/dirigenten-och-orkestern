@@ -11,13 +11,16 @@ platform restrictions take precedence.
 
 | Role/run | Read at startup/resume, in order |
 | --- | --- |
-| Conductor, scoped task | Host policy; this read map, checklist, *Start and resume*, *Keep progress observable* and *Default time limits*; [ISSUE-WORKFLOW.md](ISSUE-WORKFLOW.md) for GitHub issues |
+| Conductor, scoped task | Host policy; this file down to the startup marker (read map, checklist, *Keep progress observable*, *Default time limits*, *Start and resume*); [ISSUE-WORKFLOW.md](ISSUE-WORKFLOW.md) for GitHub issues |
 | Conductor, bounded pass or queue session | The above plus [COORDINATION.md](COORDINATION.md) and the host's queue/timer settings |
 | Worker | Host policy, [WORKER.md](WORKER.md), the brief and the phase sections it names |
 
 Read each applicable policy once per session; on resume reuse it unless changed, and
-resolve Issueflow as its guide specifies. Before each phase, read its section below
-and any linked procedure needed for that work; reuse unchanged sections already read.
+resolve Issueflow as its guide specifies. The conductor's startup sections form one
+block from the top of this file to the marker before *Planning*; read up to there, not
+the whole file. Before each phase, read its section below (find the heading, then read
+only that line range) and any linked procedure needed for that work; reuse unchanged
+sections already read.
 The checklist routes phase reading, not extra documents. This reuse never replaces
 fresh queue fetches, claim checks or recovery required below and in COORDINATION.md.
 
@@ -45,6 +48,28 @@ startable.
 | `review` | [Handoff](#handoff-for-integration) retains owner/evidence while waiting; [conductor reads the combined diff](#review) against acceptance |
 | `delivery` | [Published under host rules](#delivery); delivered revision verified |
 | `follow-up` | [Completion comment](#follow-up) with evidence before closure; active labels removed; [checkout removed](#clean-up-checkouts) |
+
+## Keep progress observable
+
+Follow host heartbeat rules. Reassess and then diagnose when a delivery passes the
+progress [time limits](#default-time-limits) without useful output: inspect hung processes, resume and
+preserve evidence rather than restart, and do not let setup, polish or coordination
+consume hours. Record coarse phase times, worker count and rerun reasons in the
+completion note; claim speedups only from comparable tasks and reopen rates, never from
+issue timestamps.
+
+## Default time limits
+
+Review points, not deadlines, and only where the runtime shows elapsed time; a host
+policy can change any of them.
+
+| Limit | Default | Where |
+| --- | --- | --- |
+| Reuse a successful update check | 24 hours | [Check the installed workflow](#check-the-installed-workflow) |
+| Reassess verification before another costly sweep | about 10 minutes of verification | [Verification](#verification) |
+| Reassess, then diagnose, a delivery without useful output | about 30, then 45–60 minutes | [Keep progress observable](#keep-progress-observable) |
+| One turn on shared expensive verification | under about 5 minutes | [Select and claim](COORDINATION.md#select-and-claim) |
+| Longest wait before noticing a user stop, while polling or idle | about 60 seconds, as the wait mechanism allows | [Poll, idle and stop](COORDINATION.md#poll-idle-and-stop) |
 
 ## Start and resume
 
@@ -188,6 +213,9 @@ Discard only on proof; when in doubt, preserve it as a commit on a private branc
 Note briefly what was fast-forwarded, resumed or discarded. This brief check does not
 replace the queue fetch.
 Leftover checkouts from earlier sessions follow [clean up checkouts](#clean-up-checkouts).
+
+*Startup reading ends here. Read each phase section below when the run enters
+that phase, not before.*
 
 ## Planning
 
@@ -470,28 +498,6 @@ tests) and close; the completion comment says what was and was not verified and 
 the user can reopen. Never present untested behavior as tested. Keep the issue open only
 when the host policy or issue makes that device or user acceptance a closing gate, or
 no plausible fix exists yet; then record diagnosis, next action and owner.
-
-## Keep progress observable
-
-Follow host heartbeat rules. Reassess and then diagnose when a delivery passes the
-progress [time limits](#default-time-limits) without useful output: inspect hung processes, resume and
-preserve evidence rather than restart, and do not let setup, polish or coordination
-consume hours. Record coarse phase times, worker count and rerun reasons in the
-completion note; claim speedups only from comparable tasks and reopen rates, never from
-issue timestamps.
-
-## Default time limits
-
-Review points, not deadlines, and only where the runtime shows elapsed time; a host
-policy can change any of them.
-
-| Limit | Default | Where |
-| --- | --- | --- |
-| Reuse a successful update check | 24 hours | [Check the installed workflow](#check-the-installed-workflow) |
-| Reassess verification before another costly sweep | about 10 minutes of verification | [Verification](#verification) |
-| Reassess, then diagnose, a delivery without useful output | about 30, then 45–60 minutes | [Keep progress observable](#keep-progress-observable) |
-| One turn on shared expensive verification | under about 5 minutes | [Select and claim](COORDINATION.md#select-and-claim) |
-| Longest wait before noticing a user stop, while polling or idle | about 60 seconds, as the wait mechanism allows | [Poll, idle and stop](COORDINATION.md#poll-idle-and-stop) |
 
 ## Examples
 

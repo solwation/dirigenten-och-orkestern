@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- ORCHESTRA.md puts everything a conductor reads at startup in one block at the top
+  (read map, checklist, *Keep progress observable*, *Default time limits*, *Start and
+  resume*), ending with a marker before *Planning*, and the read map says to read only
+  that far and to read phase sections by heading on demand. Startup reading drops from
+  the whole file (about 32 KB) to about 14 KB; no rule changes (#95).
+
 - The Issueflow check at session start compares the guide's change commit with the
   snapshot's before anything else and, only on a mismatch, compares the content with
   `diff` in the shell. A session no longer loads the guide's text (about 2,500 tokens)
