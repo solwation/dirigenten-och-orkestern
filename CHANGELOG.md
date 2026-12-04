@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.16.0 — 2026-12-04
+
 - Rules restated across the always-read core now live in one place: dynamic capacity
   in ORCHESTRA.md *Choose the smallest useful team* (COORDINATION.md links to it),
   resuming after an interjection in chat intake, and the image hosting and dashboard
