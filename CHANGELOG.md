@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Issueflow check at session start compares the guide's change commit with the
+  snapshot's before anything else and, only on a mismatch, compares the content with
+  `diff` in the shell. A session no longer loads the guide's text (about 2,500 tokens)
+  just to confirm it is unchanged (#94).
+
 - Idle polls no longer need a conductor turn each: the new
   [`scripts/wait-queue.py`](scripts/wait-queue.py) polls the open issues on the host
   interval and exits only on a change (new, closed or updated item, or one changed
