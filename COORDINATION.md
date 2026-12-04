@@ -266,7 +266,12 @@ or the idle poll within the same turn.
 In a queue session, poll all configured queues on the host schedule, working or idle;
 run intake hooks on their own deadlines without interrupting workers. Save each
 outcome, retry failed reads on schedule and keep work progressing between checks
-without replaying startup.
+without replaying startup. A poll that finds nothing new need not cost a conductor
+turn: a host may let a waiter such as
+[`scripts/wait-queue.py`](scripts/wait-queue.py) do the polls and wake the
+conductor only on a change, the deadline or repeated fetch failures. The waiter only
+detects; the conductor still makes the complete fetch every selection, claim and idle
+exit requires, and a failed waiter is a failed read, never an empty queue.
 
 An idle watch runs only when the host/user asks for it. Its deadline counts from the
 latest implementation issue resolved **by this session** in scope, or from the first

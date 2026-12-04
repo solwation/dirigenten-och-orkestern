@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Idle polls no longer need a conductor turn each: the new
+  [`scripts/wait-queue.py`](scripts/wait-queue.py) polls the open issues on the host
+  interval and exits only on a change (new, closed or updated item, or one changed
+  since the conductor's last complete fetch), the deadline or repeated fetch
+  failures, each with its own exit code. COORDINATION.md lets a host use such a
+  waiter without relaxing the fresh-fetch rules, PROJECT.example.md names it as a
+  wait mechanism, and this repository's AI.md uses it for Claude Code, turning a
+  60-minute empty idle watch from about 12 conductor turns into one (#92).
+
 ## 0.15.5 — 2026-11-30
 
 - `scripts/prune-worktrees.sh` now checks every local branch name and unmerged commit
