@@ -297,14 +297,12 @@ between dispatches:
   (HTTP 429), high local CPU or memory pressure, slow verification cycles, platform
   worker spawn failures, or an accumulating integration queue (`integration-ready`
   handoffs waiting for review). Throttle dispatch or pause new workers until pending
-  handoffs are integrated and resources recover.
+  handoffs are integrated and resources recover; work that outpaces integration only
+  causes rebase churn and stale checkouts.
 - **Scale up** cautiously towards the host ceiling only when: multiple independent,
   high-priority issues are startable; recent runs and checkouts completed cleanly without
   throttling; integration queue depth is low; and the conductor has verified headroom to
   integrate incoming handoffs promptly.
-- **Respect integration throughput:** Never spawn more concurrent workers than the
-  conductor can integrate without backlog; concurrent work that outpaces integration
-  creates rebase churn, stale checkouts, and coordination drag.
 
 One integration owner combines and publishes each issue. A helper needs no child issue
 for tests, docs or review and verifies on the owner's exact revision. Keep coupled edits
@@ -439,18 +437,12 @@ revision, checks, evidence links/attachments, limitations and remaining acceptan
 in an authorized, accessible destination:
 
 - UI/UX, styling, 2D/3D graphics or rendering: screenshots or rendered comparisons,
-  with revision and environment, embedded directly in the completion comment. Directly
-  visible images are preferred (attached to the issue/comment or embedded via a
-  fully-qualified public HTTPS URL, `![alt](url)`, in a standalone paragraph) so
-  maintainers and project dashboards (`github-dashboard`) can confirm visual acceptance
-  directly from the comment. Never use raw HTML `<img>` tags (escaped by dashboards for
-  security). See
-  [PROJECT.example.md](PROJECT.example.md#image-hosting-and-embedding-patterns) for
-  recommended hosting patterns (such as orphan asset branches, release assets, or public
-  doc sites) and dashboard compatibility rules. Include before/after when
-  useful; images supplement functional checks. If capture or hosting is unavailable,
-  state the limitation and reason. Inspect images, expose no private data and never
-  claim an upload that did not happen.
+  with revision and environment, directly visible in the completion comment as
+  Markdown images, never raw HTML `<img>`
+  ([hosting and dashboard rules](PROJECT.example.md#image-hosting-and-embedding-patterns));
+  before/after when useful, supplementing functional checks. If capture or hosting is
+  unavailable, state why. Inspect images, expose no private data and never claim an
+  upload that did not happen.
 - Behavior: test or reproduction result.
 - Documentation: published text link and recorded checks.
 - Deployment: deployed revision and post-deployment check.

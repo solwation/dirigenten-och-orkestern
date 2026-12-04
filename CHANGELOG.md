@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Rules restated across the always-read core now live in one place: dynamic capacity
+  in ORCHESTRA.md *Choose the smallest useful team* (COORDINATION.md links to it),
+  resuming after an interjection in chat intake, and the image hosting and dashboard
+  detail of visual follow-up in PROJECT.example.md, with a short pointer left in
+  *Follow-up*. No requirement was dropped (#93).
+
 - ORCHESTRA.md puts everything a conductor reads at startup in one block at the top
   (read map, checklist, *Keep progress observable*, *Default time limits*, *Start and
   resume*), ending with a marker before *Planning*, and the read map says to read only
