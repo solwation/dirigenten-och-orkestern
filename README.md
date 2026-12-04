@@ -79,7 +79,7 @@ Fill in `.orchestra/project.md`, point your agent's entry file (`AGENTS.md`, `CL
 | [PROJECT.example.md](PROJECT.example.md) | Template for your project policy and hooks |
 | [INSTALL.md](INSTALL.md) | Install, agent entry points, updates and release discovery |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Improving the package, field reports, maintainer checks and releases |
-| [scripts/](scripts/) | Link checker, release consistency check, leftover-worktree pruning and a queue waiter for idle polls |
+| [scripts/](scripts/) | Link checker, release consistency check, leftover-worktree pruning, a queue waiter for idle polls and a load-based capacity measurement |
 | [issueflow/](issueflow/ISSUEFLOW.md) | Offline snapshot of the Issueflow guide, with its license |
 
 Changes are listed in [CHANGELOG.md](CHANGELOG.md). MIT licensed; see [LICENSE.md](LICENSE.md).
