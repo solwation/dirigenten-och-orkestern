@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.17.0 — 2026-12-04
+
 - Capacity can now follow the computer's load: the new
   [`scripts/capacity.py`](scripts/capacity.py) measures the whole machine (on Windows,
   natively or from WSL through `powershell.exe`, the CPU share over a few samples and
