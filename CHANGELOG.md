@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Record model quota warnings, confirmed pauses and verified recovery. Hosts
+  can keep soon-resuming work reserved or opt into a verified handover to a
+  session with quota (#98).
+
 ## 0.17.1 — 2026-12-08
 
 - COORDINATION.md: the conductor reconciles a parent's work label at fixed moments (closing, pausing,
