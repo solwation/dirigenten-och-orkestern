@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.18.0 — 2026-12-12
+
 - Record model quota warnings, confirmed pauses and verified recovery. Hosts
   can keep soon-resuming work reserved or opt into a verified handover to a
   session with quota (#98).
