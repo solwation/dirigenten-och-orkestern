@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.18.1 — 2026-12-14
+
 - A low model quota is no longer a reason to pause: COORDINATION.md *Pause and resume
   when model quota runs out* says to keep working while quota is usable, to pick smaller
   work near the end, to pause only at about 3 % or confirmed exhaustion, and to schedule
