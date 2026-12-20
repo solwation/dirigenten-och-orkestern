@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.19.1 — 2026-12-20
+
 - The bundled Issueflow snapshot is refreshed to the guide's change commit `b6a6001`,
   which adds a one-line mention of the optional `sp-N` label and a marker after *User
   questions* where an agent using the canonical labels can stop reading (about 6.3 of
