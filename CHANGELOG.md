@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- COORDINATION.md puts what a queue run reads at startup first (terms, bounded pass,
+  selection, session name, coordination, polling) and ends it with a marker; the
+  project review, the session review and the quota procedure follow it and are read
+  when their event occurs. Startup reading drops from about 24.6 KB to about 16 KB; the
+  three sections moved unchanged and keep their anchors. *Select and claim* step 1 now
+  says to fetch only the fields selection needs, one line per issue, with a GitHub CLI
+  example, instead of the whole queue's bodies. **Consumer hosts:** no action needed;
+  an adapter that lists core files to read in full should point at the read map
+  instead (#100).
+
 ## 0.18.1 — 2026-12-14
 
 - A low model quota is no longer a reason to pause: COORDINATION.md *Pause and resume

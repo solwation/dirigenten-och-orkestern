@@ -12,13 +12,13 @@ platform restrictions take precedence.
 | Role/run | Read at startup/resume, in order |
 | --- | --- |
 | Conductor, scoped task | Host policy; this file down to the startup marker (read map, checklist, *Keep progress observable*, *Default time limits*, *Start and resume*); [ISSUE-WORKFLOW.md](ISSUE-WORKFLOW.md) for GitHub issues |
-| Conductor, bounded pass or queue session | The above plus [COORDINATION.md](COORDINATION.md) and the host's queue/timer settings |
+| Conductor, bounded pass or queue session | The above plus [COORDINATION.md](COORDINATION.md) down to its startup marker, and the host's queue/timer settings |
 | Worker | Host policy, [WORKER.md](WORKER.md), the brief and the phase sections it names |
 
 Read each applicable policy once per session; on resume reuse it unless changed, and
 resolve Issueflow as its guide specifies. The conductor's startup sections form one
 block from the top of this file to the marker before *Planning*; read up to there, not
-the whole file. Before each phase, read its section below (find the heading, then read
+the whole file. COORDINATION.md has the same marker before its event-driven sections. Before each phase, read its section below (find the heading, then read
 only that line range) and any linked procedure needed for that work; reuse unchanged
 sections already read.
 The checklist routes phase reading, not extra documents. This reuse never replaces
