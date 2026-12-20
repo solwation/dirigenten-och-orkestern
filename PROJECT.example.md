@@ -18,7 +18,8 @@ not executable code. Keep project details here, never in the shared instructions
 - Trusted issue authors and acceptance: <core default: write access, GitHub
   `OWNER`/`MEMBER`/`COLLABORATOR`; a narrower or wider set; acceptance label, default
   `accepted`; labels the host's issue templates apply, which are never acceptance>.
-- Excluded coordination labels; active/session labels: <names>. Session ID project
+- Excluded coordination labels; active/session labels: <names; session labels are
+  removed at closure and deleted at session end by default>. Session ID project
   short name and label prefix: <name, default repository name; `orkester: `, the prefix
   the Issueflow dashboard recognises as a claim>.
 - Claims, race handling, expiry and handover: <rules; retain documented integration
@@ -53,7 +54,8 @@ not executable code. Keep project details here, never in the shared instructions
   identifiers/effort controls in the adapter, or selection unavailable/locked>. Follow
   the core resource policy; document limits rather than assuming inherited effort is
   economical. No provider-specific identifier is required by the shared core.
-- Poll interval, idle watch, heartbeat and stale-work limits: <durations or disabled>.
+- Poll interval, idle watch, heartbeat and stale-work limits: <durations or disabled;
+  heartbeat and stale-work limits are off by default>.
   Wait mechanism: <how the runtime waits between polls and while idle, e.g. a
   background `scripts/wait-queue.py` that wakes the conductor only on a change, or, for
   a runtime that is not woken by background commands, the same script in the foreground

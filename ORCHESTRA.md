@@ -51,7 +51,9 @@ startable.
 
 ## Keep progress observable
 
-Follow host heartbeat rules. Reassess and then diagnose when a delivery passes the
+Follow host heartbeat and stale-work rules. By default there are none: issue and
+status comments show progress at each state change, and no work expires by age alone.
+Reassess and then diagnose when a delivery passes the
 progress [time limits](#default-time-limits) without useful output: inspect hung processes, resume and
 preserve evidence rather than restart, and do not let setup, polish or coordination
 consume hours. Record coarse phase times, worker count and rerun reasons in the
@@ -460,7 +462,8 @@ in an authorized, accessible destination:
 - Deployment: deployed revision and post-deployment check.
 
 Run required post-publication checks before claiming them. Then release labels under
-[Issueflow](ISSUE-WORKFLOW.md); leave unmet acceptance open with next action and owner.
+[Issueflow](ISSUE-WORKFLOW.md) and remove the session label from the closed issue;
+leave unmet acceptance open with next action and owner.
 Schedule later monitoring only when authorized. Reuse the result note; follow-up is
 no separate reporting phase. Last, remove the issue's checkout
 ([clean up checkouts](#clean-up-checkouts)).

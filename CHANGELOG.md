@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Two defaults that hosts could point at but the core never stated. Heartbeat:
+  ORCHESTRA.md *Keep progress observable* says there is no timed heartbeat and no
+  expiry by age unless the host sets them. Session label: COORDINATION.md *Name the
+  session* and ORCHESTRA.md *Follow-up* say it marks ownership of open work, leaves the
+  issue when the claim is released or the issue closes, and is deleted from the
+  repository by its own conductor at session end unless an open issue still carries
+  it, so a repository no longer collects one label per past session. **Consumer
+  hosts:** a host that wants session labels kept on closed issues says so in its
+  policy; labels left by earlier sessions are not removed by this change (#103).
+
 - The parts are now described as pick-and-choose. README *Use the parts you need* lists
   what each part gives, what it needs and what applies without it. INSTALL.md adds the
   thin adapter as a Codex skill (`.agents/skills/orkester/SKILL.md`, `$orkester`) and a

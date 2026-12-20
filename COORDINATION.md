@@ -158,6 +158,12 @@ claim/completion) comment. A worker on another model or machine states it in its
 or result; the label stays the conductor's. The ID is ownership metadata only, never a
 coordination, priority or work label; labels in older formats stay valid.
 
+The label marks ownership of open work, and the claim and completion comments keep the
+record of who did it. It leaves an issue when the claim is released or the issue
+closes. When the session ends, its conductor deletes its own label from the repository
+unless an open issue, such as a waiting handoff, still carries it; never another
+session's label. A host may keep session labels on closed issues instead.
+
 ## Coordinate and recover
 
 Keep one editable status comment per configured coordination thread (cross-linked) and
