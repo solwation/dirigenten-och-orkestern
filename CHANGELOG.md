@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `scripts/check-release.sh` is committed as executable, so the release checklist's
+  command runs as written (#104).
+
 ## 0.19.0 — 2026-12-20
 
 - Two defaults that hosts could point at but the core never stated. Heartbeat:
