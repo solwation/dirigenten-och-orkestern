@@ -71,7 +71,7 @@ policy can change any of them.
 | Reassess verification before another costly sweep | about 10 minutes of verification | [Verification](#verification) |
 | Reassess, then diagnose, a delivery without useful output | about 30, then 45–60 minutes | [Keep progress observable](#keep-progress-observable) |
 | One turn on shared expensive verification | under about 5 minutes | [Select and claim](COORDINATION.md#select-and-claim) |
-| Longest wait before noticing a user stop, while polling or idle | about 60 seconds, as the wait mechanism allows | [Poll, idle and stop](COORDINATION.md#poll-idle-and-stop) |
+| Longest wait the user cannot interrupt, while polling or idle | about 60 seconds; an interruptible wait may last as long as the waiter or the command timeout allows | [Poll, idle and stop](COORDINATION.md#poll-idle-and-stop) |
 
 ## Start and resume
 

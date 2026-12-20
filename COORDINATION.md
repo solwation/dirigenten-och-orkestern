@@ -205,7 +205,10 @@ turn: a host may let a waiter such as
 [`scripts/wait-queue.py`](scripts/wait-queue.py) do the polls and wake the
 conductor only on a change, the deadline or repeated fetch failures. The waiter only
 detects; the conductor still makes the complete fetch every selection, claim and idle
-exit requires, and a failed waiter is a failed read, never an empty queue.
+exit requires, and a failed waiter is a failed read, never an empty queue. A runtime
+that is not woken when a background command exits runs the same waiter in the
+foreground, as one blocking command a little shorter than its command timeout
+(`--max-wait`), and repeats it; it never spends a model turn per minute on `sleep`.
 
 An idle watch runs only when the host/user asks for it. Its deadline counts from the
 latest implementation issue resolved **by this session** in scope, or from the first
@@ -218,12 +221,16 @@ idle implementation issues; waiting handoffs and parent summaries follow the
 integration queue before idle entry and at each poll;
 owned ready work that can be integrated ends idle, and only actual issue closure
 restarts its deadline.
-Wait with the host's wait mechanism, interruptibly within the
-[time limit](ORCHESTRA.md#default-time-limits); stop promptly on user pause/stop, save a
+Wait with the host's wait mechanism so that a user stop is noticed promptly: a
+background wait the user's message ends, a blocking command the user can interrupt, and
+any wait in a non-interactive run may last as long as the waiter or the command timeout
+allows; only a wait the user cannot interrupt keeps to the
+[time limit](ORCHESTRA.md#default-time-limits). Stop promptly on user pause/stop, save a
 checkpoint and release inactive implementation claims; retain and report documented
 handoff ownership, preserved commits and the next integration action. A runtime that
-cannot wait (a one-shot or non-interactive run) finishes as a [bounded pass](#run-a-bounded-pass) instead and says
-in its result that no poll or idle watch ran.
+cannot wait even in the foreground (a one-shot run that ends with its turn and may not
+block) finishes as a [bounded pass](#run-a-bounded-pass) instead and says in its result
+that no poll or idle watch ran.
 
 Intake keeps its schedule while idle, so new reports can end the wait. At the deadline,
 make a final successful complete fetch and required intake check; finish only if no

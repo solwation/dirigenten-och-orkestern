@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- An idle watch no longer has to cost a model turn per minute on runtimes that are not
+  woken by a finished background command (Codex `exec`, Antigravity `-p`, headless
+  runs). `scripts/wait-queue.py --max-wait SECONDS` returns with exit 5 ("no change
+  yet") a little before the caller's command timeout, so the conductor repeats one
+  blocking foreground command instead of `sleep 60`; a wait whose fetches all failed
+  still exits 4. COORDINATION.md *Poll, idle and stop* and the time-limit row now bound
+  only a wait the user cannot interrupt to about 60 seconds: a background wait, an
+  interruptible blocking command and a non-interactive run may wait as long as the
+  waiter or the command timeout allows. **Consumer hosts:** optional: name the foreground
+  form in the policy's wait mechanism, and drop a host note that tells such agents to
+  wait with `sleep 60` (#101).
+
 - COORDINATION.md puts what a queue run reads at startup first (terms, bounded pass,
   selection, session name, coordination, polling) and ends it with a marker; the
   project review, the session review and the quota procedure follow it and are read
