@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- The parts are now described as pick-and-choose. README *Use the parts you need* lists
+  what each part gives, what it needs and what applies without it. INSTALL.md adds the
+  thin adapter as a Codex skill (`.agents/skills/orkester/SKILL.md`, `$orkester`) and a
+  section *Work with BoosterAI and the Issueflow dashboard* that states everything the
+  two optional tools read from a project: how BoosterAI detects the orchestra, reads the
+  installed version and starts each agent, and which labels the dashboard recognises.
+  PROJECT.example.md gives the version pin as a bold `**vX.Y.Z**` and notes the
+  dashboard's `orkester:` claim prefix. Chat intake says what a host without an issue
+  tracker does: its policy names where plans and completion notes are kept, issue steps
+  do not apply and queue runs need a tracker. **Consumer hosts:** no action needed;
+  compare your own command and skill adapters with the thin ones in INSTALL.md (#102).
+
 - An idle watch no longer has to cost a model turn per minute on runtimes that are not
   woken by a finished background command (Codex `exec`, Antigravity `-p`, headless
   runs). `scripts/wait-queue.py --max-wait SECONDS` returns with exit 5 ("no change

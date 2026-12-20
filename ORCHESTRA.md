@@ -80,7 +80,9 @@ policy can change any of them.
 Treat a user's chat request for changes as a request to get them resolved. Before
 implementation, create one issue per independently reviewable change, or update an
 existing matching issue, in the host's tracker; capture the requested outcome and
-acceptance under [Issueflow](ISSUE-WORKFLOW.md) for GitHub. Then start or resume the
+acceptance under [Issueflow](ISSUE-WORKFLOW.md) for GitHub. A host without a tracker
+names where the plan and the completion note are kept instead; label, claim and closing
+steps then do not apply, and queue runs need a tracker. Then start or resume the
 orchestra without asking for a separate `/orkester` command or confirmation.
 This trigger also applies when the agent itself creates or adds a work issue:
 registering the issue alone is not completion. Start or resume even when no
