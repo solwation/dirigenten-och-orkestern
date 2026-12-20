@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.19.0 — 2026-12-20
+
 - Two defaults that hosts could point at but the core never stated. Heartbeat:
   ORCHESTRA.md *Keep progress observable* says there is no timed heartbeat and no
   expiry by age unless the host sets them. Session label: COORDINATION.md *Name the

@@ -18,9 +18,10 @@ platform restrictions take precedence.
 Read each applicable policy once per session; on resume reuse it unless changed, and
 resolve Issueflow as its guide specifies. The conductor's startup sections form one
 block from the top of this file to the marker before *Planning*; read up to there, not
-the whole file. COORDINATION.md has the same marker before its event-driven sections. Before each phase, read its section below (find the heading, then read
-only that line range) and any linked procedure needed for that work; reuse unchanged
-sections already read.
+the whole file. COORDINATION.md has the same marker before its event-driven sections.
+Before each phase, read its section below (find the heading, then read only that line
+range) and any linked procedure needed for that work; reuse unchanged sections already
+read.
 The checklist routes phase reading, not extra documents. This reuse never replaces
 fresh queue fetches, claim checks or recovery required below and in COORDINATION.md.
 
