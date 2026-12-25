@@ -487,8 +487,8 @@ The [session review](COORDINATION.md#review-the-session) and the next startup pr
 what individual follow-ups missed across the host's whole worktree root, not only the
 current session's directories. [`scripts/prune-worktrees.sh`](scripts/prune-worktrees.sh)
 classifies every checkout under given roots as integrated, active, unproven or protected
-and removes only the integrated ones. A claim marker whose issue is not shown closed, or
-a checkout without commits of its own whose HEAD changed recently (`--min-age`), counts
+and removes only the integrated ones. A worktree locked with `git worktree lock`, a claim
+marker whose issue is not shown closed, or a checkout without commits of its own whose HEAD changed recently (`--min-age`), counts
 as active, so another session's fresh checkout survives a whole-root prune; it is a dry run unless `--apply` is given,
 `--archive <dir>` preserves unproven work as bundle and patch before removal, and
 `--protect` keeps named clones. The worktree root is `workingtree/` in the project

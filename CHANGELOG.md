@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `scripts/prune-worktrees.sh` treats a worktree locked with `git worktree lock` as
+  active. Before, it deleted the directory although git refused to remove it.
+  **Consumer hosts:** no action needed; run `git worktree unlock` on a leftover locked
+  worktree to have it pruned (#113).
+
 ## 0.19.3 — 2026-12-25
 
 - A session label left behind by a session that ended without a last turn (a closed
