@@ -21,7 +21,8 @@
 #               writes DIR/<name>.bundle (local refs beyond main, each stash entry as
 #               refs/orchestra-stash/<n>) and DIR/<name>.patch (tracked and untracked
 #               changes), plus DIR/<name>__<subpath>.{bundle,patch} for any nested
-#               git repository with unpublished work
+#               git repository with unpublished work; when a name is taken in DIR, <name>
+#               becomes <name>-2, -3, ... and nothing there is overwritten
 #   protected   backs other worktrees or other clones' object stores (alternates), is
 #               listed with --protect, or could not be checked (no remote main, failed
 #               fetch): never removed
@@ -56,7 +57,7 @@ while [ $# -gt 0 ]; do
     --no-fetch) nofetch=1 ;;
     --no-issues) noissues=1 ;;
     --min-age) minage="$2"; shift ;;
-    -h|--help) sed -n '2,42p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,43p' "$0"; exit 0 ;;
     *) roots+=("$1") ;;
   esac
   shift
@@ -324,7 +325,11 @@ for d in "${candidates[@]}"; do
   if [ "$class" = integrated ]; then remove=1
   elif [ "$class" = unproven ] && [ -n "$archive" ]; then
     mkdir -p "$archive"
-    stem="$archive/${parent}__${name}"
+    # an earlier archive (another project, an earlier prune) is never overwritten
+    stem="$archive/${parent}__${name}"; k=2
+    while [ -n "$(ls "$stem".bundle "$stem".patch "${stem}__"* 2>/dev/null)" ]; do
+      stem="$archive/${parent}__${name}-$k"; k=$((k + 1))
+    done
     ok=1
     refs=HEAD; [ $kind = repo ] && refs="$(git -C "$d" for-each-ref --format='%(refname)' refs/heads)$( [ "$branch" = "(detached)" ] && echo " HEAD")"
     if [ "$top_ahead" -gt 0 ] || [ "$top_stashes" -gt 0 ]; then

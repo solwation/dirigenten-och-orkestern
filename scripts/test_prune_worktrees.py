@@ -172,6 +172,22 @@ class PruneWorktreesTests(unittest.TestCase):
         self.assertFalse(path.exists())
         self.assertEqual(git("branch", "--list", "issue-5", cwd=self.main), "")
 
+    def test_archive_never_overwrites_an_earlier_archive(self):
+        archive = self.tmp / "archive"
+        for n in (1, 2, 3):  # the same checkout name pruned again and again
+            path = self.worktree("issue-1", age_hours=3)
+            (path / "edit.txt").write_text(f"work {n}\n")
+            if n == 2:  # a commit too, so one checkout writes a bundle and a patch
+                git("commit", "-q", "--allow-empty", "-m", "local", cwd=path)
+            _, out = self.run_script("--apply", "--archive", str(archive), "--min-age", "0")
+            self.assertFalse(path.exists())
+        self.assertIn("root__issue-1-3.patch", out)
+        self.assertEqual(sorted(f.name for f in archive.iterdir()),
+                         ["root__issue-1-2.bundle", "root__issue-1-2.patch",
+                          "root__issue-1-3.patch", "root__issue-1.patch"])
+        for name, n in (("root__issue-1", 1), ("root__issue-1-2", 2), ("root__issue-1-3", 3)):
+            self.assertIn(f"+work {n}\n", (archive / f"{name}.patch").read_text())
+
     def test_submodule_of_an_active_checkout_is_left_alone(self):
         git("init", "-q", "--bare", "-b", "main", "lib.git", cwd=self.tmp)
         git("clone", "-q", "lib.git", "lib-src", cwd=self.tmp)

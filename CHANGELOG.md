@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `scripts/prune-worktrees.sh --archive` never overwrites an earlier archive: when
+  another project or an earlier prune already used a checkout's name, the new files get
+  `-2`, `-3`, … after it. Before, the second archive replaced the first, whose checkout
+  was already removed. **Consumer hosts:** no action needed (#106).
+
 ## 0.19.1 — 2026-12-20
 
 - The bundled Issueflow snapshot is refreshed to the guide's change commit `b6a6001`,
