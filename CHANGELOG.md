@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.19.3 — 2026-12-25
+
 - A session label left behind by a session that ended without a last turn (a closed
   terminal, an interrupted or one-shot run, an exhausted quota) no longer stays in the
   repository for good. COORDINATION.md *Name the session*: at startup and at session
