@@ -116,6 +116,33 @@ class PruneWorktreesTests(unittest.TestCase):
         self.assertFalse(paths["issue-8"].exists())
         self.assertTrue((archive / "root__issue-8.patch").exists())
 
+    def test_github_remote_forms_protect_an_open_issue(self):
+        bindir = self.tmp / "bin"
+        bindir.mkdir()
+        gh = bindir / "gh"  # issue 7 of example/demo is open, nothing else exists
+        gh.write_text('#!/bin/sh\n[ "$2" = repos/example/demo/issues/7 ] || exit 1\necho open\n')
+        gh.chmod(0o755)
+        env = dict(ENV, PATH=f"{bindir}{os.pathsep}{ENV['PATH']}")
+        for name in [n for n in env if n.startswith("GIT_CONFIG_") and n not in
+                     ("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL")]:
+            del env[name]  # no url.<base>.insteadOf from the surrounding environment
+        git("worktree", "add", "-q", "-b", "issue-7", str(self.root / "issue-7"), "origin/main",
+            cwd=self.main)
+        forms = {
+            "git@github.com:example/demo.git": "active",
+            "https://github.com/example/demo": "active",
+            "https://user:token@github.com/example/demo.git/": "active",
+            "ssh://git@github.com/example/demo.git": "active",
+            "ssh://git@github.com:22/example/demo.git": "active",
+            "ssh://git@ssh.github.com:443/example/demo.git": "active",
+            "ssh://git@example.invalid/example/demo.git": "integrated",
+        }
+        for url, expected in forms.items():
+            with self.subTest(url=url):
+                git("remote", "set-url", "origin", url, cwd=self.main)
+                rows, _ = self.run_script("--no-fetch", "--min-age", "0", issues=True, env=env)
+                self.assertEqual(rows["issue-7"][0], expected)
+
     def test_clone_with_open_issue_on_non_head_branch_is_active(self):
         bindir = self.tmp / "bin"
         bindir.mkdir()

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `scripts/prune-worktrees.sh` recognises `ssh://git@github.com/…` remotes, with or
+  without a port and through `ssh.github.com`. Before, such a repository's issues were
+  never looked up, so an open issue did not protect its checkout. **Consumer hosts:** no
+  action needed (#108).
+
 - `scripts/prune-worktrees.sh` counts a merge commit that differs from a clean automatic
   merge (a resolved conflict, a file added in the merge) as unpublished work. `git cherry`
   skips merges, so such a checkout was classified as integrated and removed with its

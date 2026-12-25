@@ -72,8 +72,9 @@ declare -A checked_protect
 is_protected() { local p=$1; for q in "${protect[@]}"; do [ "$p" = "$q" ] && return 0; done; return 1; }
 
 github_slug() { # from remote URL
-  # accepts git@github.com:o/r, https://github.com/o/r and URLs with user info before the host
-  sed -E 's#^(git@|https?://([^@/]+@)?)github\.com[:/]##; s#\.git$##; s#/$##' <<<"$1" | grep -E '^[^/]+/[^/]+$'
+  # accepts git@github.com:o/r and ssh:// or http(s):// URLs, with user info and port
+  sed -nE 's#/$##; s#\.git$##
+    s#^(git@github\.com[:/]|(ssh|https?)://([^@/]+@)?(ssh\.)?github\.com(:[0-9]+)?/)([^/]+/[^/]+)$#\6#p' <<<"$1"
 }
 
 lookup_issue() { # slug number -> state
