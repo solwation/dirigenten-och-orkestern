@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.19.4 — 2026-12-25
+
 - PROJECT.example.md names the shared files and scripts by their installed path
   (`.orchestra/shared/…`) instead of links that broke once the template was copied to
   `.orchestra/project.md`. **Consumer hosts:** optional: correct the *Quota pauses* and
