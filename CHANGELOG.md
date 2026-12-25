@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- ORCHESTRA.md *Resume unfinished work first* and *Clean up checkouts*: `git cherry`
+  skips merge commits, so the manual proof that a branch is on main now also checks
+  merges for a resolved conflict or an extra edit, as `scripts/prune-worktrees.sh` does
+  since #107. **Consumer hosts:** no action needed (#116).
+
 - COORDINATION.md *Name the session*: the ID suffix also counts an ID found in an issue
   comment, not only an existing label, and is checked again right before the first
   claim. Labels are deleted at session end and cloud containers share hostnames, so two
