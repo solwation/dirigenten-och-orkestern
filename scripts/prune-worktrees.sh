@@ -18,7 +18,8 @@
 #   unproven    uncommitted changes, commits whose patch is not on main, merges with
 #               edits of their own (not just an automatic merge), or stash entries (in
 #               a clone or a nested repository), with no open issue: removed with
-#               --apply only together with --archive DIR, which first writes DIR/<name>.bundle (local refs beyond main, each stash entry as
+#               --apply only together with --archive DIR, which first writes
+#               DIR/<name>.bundle (local refs beyond main, each stash entry as
 #               refs/orchestra-stash/<n>) and DIR/<name>.patch (tracked and untracked
 #               changes), plus DIR/<name>__<subpath>.{bundle,patch} for any nested
 #               git repository with unpublished work; when a name is taken in DIR, <name>
@@ -66,7 +67,7 @@ done
 command -v gh >/dev/null 2>&1 || noissues=1
 
 declare -A issue_state   # "owner/repo#n" -> open|closed|unknown
-declare -A fetched       # common git dir -> 1 (worktrees share one object store)
+declare -A fetched       # common git dir -> ok|failed (worktrees share one object store)
 declare -A checked_protect
 
 is_protected() { local p=$1; for q in "${protect[@]}"; do [ "$p" = "$q" ] && return 0; done; return 1; }
@@ -223,8 +224,10 @@ for d in "${candidates[@]}"; do
   if [ -z "$class" ] && [ -n "$remote" ]; then
     common=$(git -C "$d" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
     if [ $nofetch -eq 0 ] && [ -z "${fetched[$common]+x}" ]; then
-      git -C "$d" fetch -q "$remote" 2>/dev/null || note="fetch failed"; fetched[$common]=1
+      fetched[$common]=ok; git -C "$d" fetch -q "$remote" 2>/dev/null || fetched[$common]=failed
     fi
+    # an old remote-tracking main proves nothing about the checkout
+    [ "${fetched[$common]:-}" = failed ] && { class=protected; note="fetch failed"; }
     for b in main master; do git -C "$d" rev-parse -q --verify "refs/remotes/$remote/$b" >/dev/null 2>&1 && { base="$remote/$b"; break; }; done
   fi
   if [ -z "$class" ] && [ -z "$base" ]; then class=protected; note="${note:-no remote main}"; fi
@@ -265,7 +268,10 @@ for d in "${candidates[@]}"; do
       s_url=$(git -C "$s" remote get-url "$s_remote" 2>/dev/null); s_slug=$(github_slug "$s_url"); [ -z "$s_slug" ] && s_slug=$slug
       s_common=$(git -C "$s" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
       if [ -n "$s_remote" ] && [ $nofetch -eq 0 ] && [ -n "$s_common" ] && [ -z "${fetched[$s_common]+x}" ]; then
-        git -C "$s" fetch -q "$s_remote" 2>/dev/null || note="${note:+$note; }nested $rel fetch failed"; fetched[$s_common]=1
+        fetched[$s_common]=ok; git -C "$s" fetch -q "$s_remote" 2>/dev/null || fetched[$s_common]=failed
+      fi
+      if [ -n "$s_common" ] && [ "${fetched[$s_common]:-}" = failed ]; then
+        class=protected; note="${note:+$note; }nested $rel fetch failed"; break
       fi
       s_b=""
       if [ -n "$s_remote" ]; then

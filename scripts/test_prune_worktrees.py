@@ -226,6 +226,30 @@ class PruneWorktreesTests(unittest.TestCase):
         self.assertEqual(rows["edited"][0], "unproven")
         self.assertTrue((paths["edited"] / "only-in-merge.txt").exists())
 
+    def test_failed_fetch_protects_every_worktree(self):
+        paths = [self.worktree(name, age_hours=3) for name in ("one", "two")]
+        (self.tmp / "origin.git").rename(self.tmp / "gone.git")
+        rows, _ = self.run_script("--apply")
+        for path in paths:
+            self.assertEqual(rows[path.name][0], "protected")
+            self.assertIn("fetch failed", rows[path.name][1])
+            self.assertTrue(path.exists())
+        rows, _ = self.run_script("--no-fetch", "--apply")
+        for path in paths:
+            self.assertEqual(rows[path.name][0], "integrated")
+            self.assertFalse(path.exists())
+
+    def test_failed_fetch_of_a_nested_repository_protects_the_checkout(self):
+        path = self.worktree("outer", age_hours=3)
+        (self.main / ".git" / "info" / "exclude").write_text("/lib/\n")
+        git("clone", "-q", "--bare", "origin.git", "lib.git", cwd=self.tmp)
+        git("clone", "-q", str(self.tmp / "lib.git"), "lib", cwd=path)
+        (self.tmp / "lib.git").rename(self.tmp / "gone.git")
+        rows, _ = self.run_script("--apply")
+        self.assertEqual(rows["outer"][0], "protected")
+        self.assertIn("nested lib fetch failed", rows["outer"][1])
+        self.assertTrue((path / "lib").exists())
+
     def test_archive_never_overwrites_an_earlier_archive(self):
         archive = self.tmp / "archive"
         for n in (1, 2, 3):  # the same checkout name pruned again and again

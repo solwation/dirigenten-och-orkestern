@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `scripts/prune-worktrees.sh` now protects every checkout of a repository whose fetch
+  failed, and a checkout holding a nested repository whose fetch failed, as its header
+  already said. Before, it judged them against an old remote main and could remove them.
+  **Consumer hosts:** pass `--no-fetch` to prune deliberately while offline (#109).
+
 - `scripts/prune-worktrees.sh` recognises `ssh://git@github.com/…` remotes, with or
   without a port and through `ssh.github.com`. Before, such a repository's issues were
   never looked up, so an open issue did not protect its checkout. **Consumer hosts:** no
