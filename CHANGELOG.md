@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- A session label left behind by a session that ended without a last turn (a closed
+  terminal, an interrupted or one-shot run, an exhausted quota) no longer stays in the
+  repository for good. COORDINATION.md *Name the session*: at startup and at session
+  end a conductor also deletes another session's label when the complete fetch shows it
+  on no open issue or pull request and the date in its ID is at least two days before
+  today (UTC). A label on an open issue, a more recent one or one without a readable
+  date is left alone, and a conductor whose own label is gone when it claims creates it
+  again. **Consumer hosts:** no action needed; a host that keeps session labels on
+  closed issues says so in its policy and deletes none (#112).
+
 ## 0.19.2 — 2026-12-25
 
 - `scripts/wait-queue.py` exits 4 (failed) instead of 3 ("no change") when its last
