@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- COORDINATION.md *Name the session*: the ID suffix also counts an ID found in an issue
+  comment, not only an existing label, and is checked again right before the first
+  claim. Labels are deleted at session end and cloud containers share hostnames, so two
+  sessions could get the same ID. **Consumer hosts:** no action needed (#115).
+
 - The release checklist in CONTRIBUTING.md pushes the release commit and its tag in one
   atomic push, so a refused tag no longer leaves `main` naming a version that does not
   exist, and says how to hand the release over. **Consumer hosts:** no action needed
