@@ -172,6 +172,33 @@ class PruneWorktreesTests(unittest.TestCase):
         self.assertFalse(path.exists())
         self.assertEqual(git("branch", "--list", "issue-5", cwd=self.main), "")
 
+    def test_merge_commit_with_own_content_is_not_integrated(self):
+        def commit(path, name):
+            (path / name).write_text(name + "\n")
+            git("add", name, cwd=path)
+            git("commit", "-q", "-m", name, cwd=path)
+
+        paths = {name: self.root / name for name in ("clean", "edited")}
+        for name, path in paths.items():
+            git("worktree", "add", "-q", "-b", name, str(path), "origin/main", cwd=self.main)
+            commit(path, f"{name}.txt")
+        commit(self.main, "other.txt")
+        git("push", "-q", "origin", "main", cwd=self.main)
+        for name, path in paths.items():
+            git("merge", "-q", "--no-commit", "origin/main", cwd=path)
+            if name == "edited":
+                (path / "only-in-merge.txt").write_text("unique\n")
+                git("add", "only-in-merge.txt", cwd=path)
+            git("commit", "-q", "-m", "merge main", cwd=path)
+            git("cherry-pick", f"{name}^1", cwd=self.main)  # the feature is delivered
+        git("push", "-q", "origin", "main", cwd=self.main)
+        rows, _ = self.run_script("--min-age", "0", "--apply")
+        self.assertEqual(rows["clean"][0], "integrated")
+        self.assertFalse(paths["clean"].exists())
+        self.assertEqual(git("branch", "--list", "clean", cwd=self.main), "")
+        self.assertEqual(rows["edited"][0], "unproven")
+        self.assertTrue((paths["edited"] / "only-in-merge.txt").exists())
+
     def test_archive_never_overwrites_an_earlier_archive(self):
         archive = self.tmp / "archive"
         for n in (1, 2, 3):  # the same checkout name pruned again and again

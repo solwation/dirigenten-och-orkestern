@@ -15,10 +15,10 @@
 #               --min-age (a fresh worker checkout); or references an open issue
 #               (a number ending the branch name, or #N in unmerged commit subjects,
 #               looked up with gh): never removed
-#   unproven    uncommitted changes, commits whose patch is not on main, or stash
-#               entries (in a clone or a nested repository), with no open issue:
-#               removed with --apply only together with --archive DIR, which first
-#               writes DIR/<name>.bundle (local refs beyond main, each stash entry as
+#   unproven    uncommitted changes, commits whose patch is not on main, merges with
+#               edits of their own (not just an automatic merge), or stash entries (in
+#               a clone or a nested repository), with no open issue: removed with
+#               --apply only together with --archive DIR, which first writes DIR/<name>.bundle (local refs beyond main, each stash entry as
 #               refs/orchestra-stash/<n>) and DIR/<name>.patch (tracked and untracked
 #               changes), plus DIR/<name>__<subpath>.{bundle,patch} for any nested
 #               git repository with unpublished work; when a name is taken in DIR, <name>
@@ -57,7 +57,7 @@ while [ $# -gt 0 ]; do
     --no-fetch) nofetch=1 ;;
     --no-issues) noissues=1 ;;
     --min-age) minage="$2"; shift ;;
-    -h|--help) sed -n '2,43p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^[^#]/{/^#/p}' "$0"; exit 0 ;;
     *) roots+=("$1") ;;
   esac
   shift
@@ -84,6 +84,19 @@ lookup_issue() { # slug number -> state
     issue_state[$key]=$s
   fi
   printf '%s' "${issue_state[$key]}"
+}
+
+new_work() { # dir base ref -> number of commits whose content is not on base
+  local n m
+  n=$(git -C "$1" cherry "$2" "$3" 2>/dev/null | grep -c '^+')
+  # git cherry skips merges; one that differs from a clean automatic merge (a resolved
+  # conflict, an extra edit) holds work of its own. More than two parents: assume so.
+  for m in $(git -C "$1" rev-list --merges "$2..$3" 2>/dev/null); do
+    if git -C "$1" rev-parse -q --verify "$m^3" >/dev/null 2>&1 ||
+       [ -n "$(git -C "$1" show --no-ext-diff --format= --remerge-diff "$m" 2>/dev/null ||
+               git -C "$1" show --no-ext-diff --format= --cc "$m" 2>/dev/null)" ]; then n=$((n + 1)); fi
+  done
+  printf '%s' "$n"
 }
 
 issue_nums() { # dir base head_branch refs -> sorted unique issue numbers
@@ -231,7 +244,7 @@ for d in "${candidates[@]}"; do
     refs=HEAD; [ $kind = repo ] && refs="$(git -C "$d" for-each-ref --format='%(refname)' refs/heads)$( [ "$branch" = "(detached)" ] && echo " HEAD")"
     for ref in $refs; do
       top_ahead=$((top_ahead + $(git -C "$d" rev-list --count "$base..$ref" 2>/dev/null || echo 0)))
-      new=$((new + $(git -C "$d" cherry "$base" "$ref" 2>/dev/null | grep -c '^+')))
+      new=$((new + $(new_work "$d" "$base" "$ref")))
     done
     ahead=$top_ahead
     nums=$(issue_nums "$d" "$base" "$branch" "$refs")
@@ -273,7 +286,7 @@ for d in "${candidates[@]}"; do
         for s_ref in $s_rf; do
           if [ -n "$gitlink" ] && git -C "$s" merge-base --is-ancestor "$s_ref" "$gitlink" 2>/dev/null; then continue; fi
           s_ah=$((s_ah + $(git -C "$s" rev-list --count "$s_b..$s_ref" 2>/dev/null || echo 0)))
-          s_nw=$((s_nw + $(git -C "$s" cherry "$s_b" "$s_ref" 2>/dev/null | grep -c '^+')))
+          s_nw=$((s_nw + $(new_work "$s" "$s_b" "$s_ref")))
         done
       elif [ -n "$s_rf" ]; then
         s_ah=$(git -C "$s" rev-list --count $s_rf 2>/dev/null || echo 0)
@@ -370,7 +383,7 @@ for d in "${candidates[@]}"; do
     if git -C "$main" worktree remove --force "$d" >/dev/null 2>&1 || { rm -rf "$d" && git -C "$main" worktree prune; }; then
       # integrated: its commits are on main, merged as they are or as patches (rebase, cherry-pick)
       if [ "$branch" != "(detached)" ] && { git -C "$main" merge-base --is-ancestor "$branch" "$base" 2>/dev/null ||
-           { git -C "$main" cherry "$base" "$branch" >/dev/null 2>&1 && ! git -C "$main" cherry "$base" "$branch" | grep -q '^+'; }; }; then
+           { git -C "$main" cherry "$base" "$branch" >/dev/null 2>&1 && [ "$(new_work "$main" "$base" "$branch")" -eq 0 ]; }; }; then
         git -C "$main" branch -D "$branch" >/dev/null 2>&1 && echo "           removed worktree and integrated branch $branch"
       elif [ "$branch" = "(detached)" ]; then echo "           removed worktree"
       else echo "           removed worktree (branch $branch kept, not on main)"; fi

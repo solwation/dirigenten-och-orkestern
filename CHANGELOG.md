@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `scripts/prune-worktrees.sh` counts a merge commit that differs from a clean automatic
+  merge (a resolved conflict, a file added in the merge) as unpublished work. `git cherry`
+  skips merges, so such a checkout was classified as integrated and removed with its
+  branch. A clean merge of main into a delivered branch is still integrated. **Consumer
+  hosts:** no action needed (#107).
+
 - `scripts/prune-worktrees.sh --archive` never overwrites an earlier archive: when
   another project or an earlier prune already used a checkout's name, the new files get
   `-2`, `-3`, … after it. Before, the second archive replaced the first, whose checkout
