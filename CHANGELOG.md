@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- PROJECT.example.md names the shared files and scripts by their installed path
+  (`.orchestra/shared/…`) instead of links that broke once the template was copied to
+  `.orchestra/project.md`. **Consumer hosts:** optional: correct the *Quota pauses* and
+  *Capacity* links in a policy copied from an earlier version (#117).
+
 - ORCHESTRA.md *Resume unfinished work first* and *Clean up checkouts*: `git cherry`
   skips merge commits, so the manual proof that a branch is on main now also checks
   merges for a resolved conflict or an extra edit, as `scripts/prune-worktrees.sh` does
