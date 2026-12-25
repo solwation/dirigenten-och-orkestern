@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The release checklist in CONTRIBUTING.md pushes the release commit and its tag in one
+  atomic push, so a refused tag no longer leaves `main` naming a version that does not
+  exist, and says how to hand the release over. **Consumer hosts:** no action needed
+  (#114).
+
 - `scripts/prune-worktrees.sh` treats a worktree locked with `git worktree lock` as
   active. Before, it deleted the directory although git refused to remove it.
   **Consumer hosts:** no action needed; run `git worktree unlock` on a leftover locked
