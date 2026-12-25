@@ -2,8 +2,6 @@
 
 ## Unreleased
 
-## 0.19.2 — 2026-12-25
-
 - `scripts/wait-queue.py` exits 4 (failed) instead of 3 ("no change") when its last
   fetch before the deadline failed, as `--max-wait` already did. **Consumer hosts:** no
   action needed (#110).
