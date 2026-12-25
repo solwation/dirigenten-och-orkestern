@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `scripts/wait-queue.py` exits 4 (failed) instead of 3 ("no change") when its last
+  fetch before the deadline failed, as `--max-wait` already did. **Consumer hosts:** no
+  action needed (#110).
+
 - `scripts/prune-worktrees.sh` now protects every checkout of a repository whose fetch
   failed, and a checkout holding a nested repository whose fetch failed, as its header
   already said. Before, it judged them against an old remote main and could remove them.
