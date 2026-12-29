@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.19.5 — 2026-12-29
+
 - The conductor checks the backlog during active work, even when all workers
   are busy, and selects again as soon as a slot opens. Long waits and progress
   messages no longer obscure the next poll. **Consumer hosts:** one queue
