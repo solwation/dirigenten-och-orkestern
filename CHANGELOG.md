@@ -9,6 +9,11 @@
   configured delivery mode now counts as standing permission; name any exceptions, and
   say whether it covers cloud sessions that are assigned a branch (#120).
 
+- `scripts/prune-worktrees.sh` counts untracked files even when the Git configuration
+  sets `status.showUntrackedFiles=no`, and protects a checkout whose `git status` fails.
+  Before, both looked clean and `--apply` deleted work that existed nowhere else.
+  **Consumer hosts:** no action needed (#122).
+
 ## 0.19.5 — 2026-12-29
 
 - The conductor checks the backlog during active work, even when all workers
