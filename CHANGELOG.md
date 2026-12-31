@@ -14,6 +14,15 @@
   Before, both looked clean and `--apply` deleted work that existed nowhere else.
   **Consumer hosts:** no action needed (#122).
 
+- COORDINATION.md *Investigate a stuck issue*: before an issue is skipped as blocked or
+  waiting, the conductor checks the reason at its source and files the part that can be
+  done here. A dated note may be reused only while the issue and its blocker are
+  unchanged. The project review starts with these issues, and a claim that has been
+  silent for 24 hours is asked for its status without being taken over. Several queue
+  sessions had copied the same skip note while two missing features had no issue.
+  **Consumer hosts:** optional: name another limit, and the other repositories where a
+  session may read or file a blocking issue (#124).
+
 ## 0.19.5 — 2026-12-29
 
 - The conductor checks the backlog during active work, even when all workers

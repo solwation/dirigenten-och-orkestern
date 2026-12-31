@@ -75,6 +75,7 @@ policy can change any of them.
 | Reuse a successful update check | 24 hours | [Check the installed workflow](#check-the-installed-workflow) |
 | Reassess verification before another costly sweep | about 10 minutes of verification | [Verification](#verification) |
 | Reassess, then diagnose, a delivery without useful output | about 30, then 45–60 minutes | [Keep progress observable](#keep-progress-observable) |
+| Ask a silent claim for its status | 24 hours without activity | [Investigate a stuck issue](COORDINATION.md#investigate-a-stuck-issue) |
 | One turn on shared expensive verification | under about 5 minutes | [Select and claim](COORDINATION.md#select-and-claim) |
 | Longest wait the user cannot interrupt, while polling or idle | about 60 seconds; an interruptible wait may last as long as the waiter or the command timeout allows | [Poll, idle and stop](COORDINATION.md#poll-idle-and-stop) |
 
