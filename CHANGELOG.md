@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.21.0 — 2026-12-31
+
 - COORDINATION.md *Take over a silent claim*: when a session has written nothing for 4
   hours, another session may take over its claims, finished handoffs and quota-paused work,
   and says so on the issue. A session that holds a claim writes something at least every
