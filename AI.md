@@ -128,8 +128,15 @@ the actual blocker.
 For documentation changes, check the diff, relative links (`python3 scripts/check-links.py`,
 also run by CI) and consistency with the
 shared rules. Exercise distribution changes in a disposable repository as required
-by [CONTRIBUTING.md](CONTRIBUTING.md#maintainer-checks). Release only when a fresh complete fetch shows no open issues in this
-repository (or when the maintainer requests one), bundling everything under
+by [CONTRIBUTING.md](CONTRIBUTING.md#maintainer-checks).
+
+Release when a fresh complete fetch shows no open issue that is essential to the release,
+or when the maintainer requests one. An issue is essential when the release would be wrong
+or incomplete without it: it fixes a fault in an unreleased change, finishes one that is
+only partly delivered, or the maintainer has tied it to the release. A release can be made
+before every other open issue, blocked or not; name those in the result. Normally release
+when the queue drains, so that one release bundles the session's deliveries, and earlier
+when consumers need a finished change sooner. A release bundles everything under
 *Unreleased* in CHANGELOG, following the
 [release checklist](CONTRIBUTING.md#release-checklist), which always includes updating
 README.md and the GitHub Pages site (`docs/index.html`); choose patch/minor under the
