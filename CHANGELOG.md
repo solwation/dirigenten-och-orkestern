@@ -23,6 +23,11 @@
   **Consumer hosts:** optional: name another limit, and the other repositories where a
   session may read or file a blocking issue (#124).
 
+- Releases of this repository need only a push to `main`: a workflow validates the release
+  commit with `scripts/publish-release.sh` and creates the tag and the GitHub release.
+  Cloud sessions may not push tags, so three releases had to wait for another machine.
+  **Consumer hosts:** no action needed; the workflow does not run in a consumer (#126).
+
 ## 0.19.5 — 2026-12-29
 
 - The conductor checks the backlog during active work, even when all workers
