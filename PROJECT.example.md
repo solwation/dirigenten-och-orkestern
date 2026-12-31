@@ -61,9 +61,10 @@ Paths assume the shared tree in `.orchestra/shared` and this copy beside it.
   idle, with fresh selection whenever a slot frees, or explicitly disabled>.
   Idle watch: <duration or disabled>. Heartbeat and stale-work limits: <off by default>.
   Wait mechanism: <how the runtime waits between polls and while idle, e.g. a
-  background `.orchestra/shared/scripts/wait-queue.py` that wakes the conductor only on a change, or, for
-  a runtime that is not woken by background commands, the same script in the foreground
-  with `--max-wait` a little under the command timeout>; when the runtime cannot wait:
+  background `.orchestra/shared/scripts/wait-queue.py` that wakes the conductor only on
+  a change, with `--ignore-issue <N>` for each coordination issue, or, for a runtime that
+  is not woken by background commands, the same script in the foreground with
+  `--max-wait` a little under the command timeout>; when the runtime cannot wait:
   <e.g. run a bounded pass and report it>.
 - Questions/blocked work: <channel and label lifecycle, e.g. the `user question`
   label>. Stuck issues: <core default: investigated before they are skipped, a silent

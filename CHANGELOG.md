@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `scripts/wait-queue.py --ignore-issue N` (or `owner/name#N`, repeatable): a change in
+  only those issues does not end the wait. Sessions that shared a queue woke each other
+  every time one of them updated its status comment. **Consumer hosts:** a queue session
+  with a coordination issue passes it in the host's wait command (#125).
+
 ## 0.20.0 — 2026-12-31
 
 - ORCHESTRA.md *Decide and keep moving*: the orchestra settles reversible choices and

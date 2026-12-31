@@ -251,7 +251,10 @@ passes acquire no timers.
 Run intake on its own schedule without interrupting workers. Empty polls can
 run without a conductor turn. During idle a host may let a waiter such as
 [`scripts/wait-queue.py`](scripts/wait-queue.py) do the polls and wake the
-conductor only on a change, the deadline or repeated fetch failures. The waiter only
+conductor only on a change, the deadline or repeated fetch failures. Pass each
+configured coordination issue with `--ignore-issue`, or the sessions sharing a queue wake
+each other with every status update; the conductor reads that issue at its next full
+fetch, and a message that cannot wait goes on the issue it concerns. The waiter only
 detects issue changes. Wake separately for coordination or time-based changes
 it cannot see, such as claim expiry. The conductor still fetches in full before
 selection, claim and idle exit. A failed waiter is a failed read, never an empty queue. A runtime
