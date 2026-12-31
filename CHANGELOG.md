@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.20.0 — 2026-12-31
+
 - ORCHESTRA.md *Decide and keep moving*: the orchestra settles reversible choices and
   publishes checked work under the host's delivery mode without asking again, and lists
   the few cases that still need an answer. A queue session had finished work and a
