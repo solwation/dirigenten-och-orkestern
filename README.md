@@ -23,7 +23,7 @@ Agents left to themselves over-plan, spawn unneeded helpers, rerun test suites i
 - **Quota coordination:** Keep working while quota is usable and schedule the session's own resume before a pause. Record trusted warnings, pauses, and recovery. Hosts can configure a short reservation or an automatic handover to an agent with quota. [Quota procedure](COORDINATION.md#pause-and-resume-when-model-quota-runs-out)
 - **Risk-based verification:** 2–3 checks chosen for the actual risk, then stop.
 - **Evidence before delivery:** Test results, links, and diffs verified on `main` (pushed directly or merged as a PR, per your policy) before closing.
-- **Best-guess closure:** Routine issues settled autonomously; questions only for real user decisions.
+- **Best-guess closure:** Reversible choices are settled and checked work is published without asking; questions only for real user decisions.
 
 See the full [side-by-side comparison on the website](https://solwation.github.io/dirigenten-och-orkestern/#why).
 

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- ORCHESTRA.md *Decide and keep moving*: the orchestra settles reversible choices and
+  publishes checked work under the host's delivery mode without asking again, and lists
+  the few cases that still need an answer. A queue session had finished work and a
+  direct-to-main policy, yet stopped to ask whether it could push. **Consumer hosts:** a
+  configured delivery mode now counts as standing permission; name any exceptions, and
+  say whether it covers cloud sessions that are assigned a branch (#120).
+
 ## 0.19.5 — 2026-12-29
 
 - The conductor checks the backlog during active work, even when all workers

@@ -40,10 +40,11 @@ claims and active labels; retain genuine waiting handoffs under the
 
 ### Ask through the issue
 
-Bounded passes and queue sessions are unattended: never ask in chat. Decide routine
-matters under host policy, including authorized releases. For user-only decisions,
-follow [Issueflow](ISSUE-WORKFLOW.md): post options and a recommendation on the affected
-issue through the host's question channel, release claim/work labels, keep acceptance
+Bounded passes and queue sessions are unattended: never ask in chat, also not as the last
+line of a status message. [Decide and keep moving](ORCHESTRA.md#decide-and-keep-moving)
+says what to settle yourself, including authorized releases, and what to ask. For
+user-only decisions, follow [Issueflow](ISSUE-WORKFLOW.md): post options and a
+recommendation on the affected issue through the host's question channel, release claim/work labels, keep acceptance
 open and continue elsewhere. Skip until an actual answer from a
 [trusted author](ORCHESTRA.md#trust-issue-authors-and-content); the resumer removes the
 question label. The conductor records chat answers on the issue with the date. Device

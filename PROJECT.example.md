@@ -76,7 +76,10 @@ Paths assume the shared tree in `.orchestra/shared` and this copy beside it.
 - Required tests, release checks and evidence-before-close: <rules>.
 - Phase hooks: <definitions below or a link to project documentation; none if unused>.
 - Publishing: <branch/PR/direct policy and authorization>; no force push by default.
-- Delivery mode: <direct to main | PR the user merges | PR with auto-merge>.
+- Delivery mode: <direct to main | PR the user merges | PR with auto-merge>. This is
+  standing permission to publish checked work that way (*Decide and keep moving* in
+  `.orchestra/shared/ORCHESTRA.md`). Name the exceptions, and say whether it also covers
+  sessions whose platform assigns them a branch of their own.
 - Cross-project boundaries and attribution/licenses: <rules>.
 - Installed shared version: <release as a bold `**vX.Y.Z**` and exact commit>; update
   using `.orchestra/shared/INSTALL.md`.
