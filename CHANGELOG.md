@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.23.0 — 2027-01-01
+
 - `scripts/checkpoint-hook.py`, a Claude Code hook, saves unfinished work without the agent
   having to remember it: about every 10 minutes while it works, and when a turn or the
   session ends, also because of a usage limit. It leaves alone other sessions' checkouts,
