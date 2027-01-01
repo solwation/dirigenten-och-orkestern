@@ -27,6 +27,74 @@ policy's worktree roots so the prune covers it. Agents push unfinished work to
 `orkester/issue-<N>` ([why](ORCHESTRA.md#push-unfinished-work)): exclude `orkester/**` from
 CI and preview deployments that run on every push.
 
+### Save unfinished work automatically
+
+Optional, for Claude Code. [`scripts/checkpoint-hook.py`](scripts/checkpoint-hook.py) pushes
+the [unfinished work](ORCHESTRA.md#push-unfinished-work) of claimed checkouts about every 10
+minutes while the agent works, and when a turn or the session ends, also because of a usage
+limit. Merge this into the project's `.claude/settings.json` and commit it, so that cloud
+sessions get it too:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\" || python \"$CLAUDE_PROJECT_DIR/.orchestra/shared/scripts/checkpoint-hook.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+It needs Python 3, and Git Bash on Windows. It saves tracked files and new files the agent
+wrote with the file tools, never ignored files or names that look like secrets (`.env`,
+`*.pem`, `local.settings.json` and similar). It does not read the contents, so a secret
+written into an ordinary file is pushed like any other change. The project's own commit and
+push hooks still run and can refuse a save; the agent is told. `ORCHESTRA_CHECKPOINT_MINUTES`
+under `env` in the same file changes the interval, and `0` turns the hook off, for example
+in one person's `.claude/settings.local.json`.
+
 ### Connect agent entry points
 
 Each agent reads its own instruction file; add the entry snippet below to the one your

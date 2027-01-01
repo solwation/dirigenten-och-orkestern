@@ -6,13 +6,17 @@
 #
 # Run it in the issue's own checkout. Issue and session come from the claim marker,
 # <git-dir>/orchestra-claim (issue=owner/repo#57, session=<session ID>). The branch is
-# orkester/issue-57 unless --branch names another, such as the one a platform assigned.
+# orkester/issue-57 unless --branch, or a branch=NAME line in the marker, names another, such
+# as the one a platform assigned.
 #
 # All changes to tracked files are committed. A new file is added only when it is named:
 # a push can make it public, so the others are listed instead. Without changes, and when
 # the branch on origin already has every commit, nothing happens; an empty commit is no
 # sign of progress. A commit that is only on another branch is pushed to this one too.
 # Never forces a push.
+#
+# --auto is for checkpoint-hook.py: it marks the commit as an automatic save. A later -m
+# without changes then adds the description that the save lacks, as an empty commit.
 #
 #   exit 0  pushed, or nothing new to push
 #   exit 1  not pushed; a commit already made is kept in this checkout
@@ -21,13 +25,14 @@
 set -u
 fail() { code=$1; shift; echo "NOT PUSHED: $*" >&2; exit "$code"; }
 
-message="work in progress"; branch=""
+message=""; branch=""; auto=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -m|--branch)
       [ $# -ge 2 ] && [ -n "$2" ] || fail 2 "$1 needs a value"
       if [ "$1" = -m ]; then message=$2; else branch=$2; fi
       shift 2 ;;
+    --auto) auto=1; shift ;;
     -h|--help) sed -n '2,/^[^#]/{/^#/p;}' "$0"; exit 0 ;;
     --) shift; break ;;
     -*) fail 2 "unknown option $1" ;;
@@ -40,6 +45,7 @@ field() { sed -n "s/^$1=//p" "$gitdir/orchestra-claim" 2>/dev/null | head -n 1 |
 issue=$(field issue); session=$(field session); number=${issue##*#}
 case $number in ''|*[!0-9]*) fail 2 "no issue=owner/repo#N in $gitdir/orchestra-claim" ;; esac
 [ -n "$session" ] || fail 2 "no session=<session ID> in $gitdir/orchestra-claim"
+[ -n "$branch" ] || branch=$(field branch)
 [ -n "$branch" ] || branch=orkester/issue-$number
 git check-ref-format "refs/heads/$branch" || fail 2 "$branch is not a valid branch name"
 for name in "$branch" "$(git symbolic-ref -q --short HEAD)"; do
@@ -49,9 +55,15 @@ done
 
 git add -u || fail 1 "could not add the changes"
 if [ $# -gt 0 ]; then git add -- "$@" || fail 1 "could not add the named files"; fi
-if ! git diff --cached --quiet; then
-  printf 'WIP #%s: %s\n\nOrchestra-Session: %s\n' "$number" "$message" "$session" |
-    git commit -q -F - || fail 1 "the commit was refused, for example by a commit hook"
+trailer() { git log -1 --format="%(trailers:key=$1,valueonly,separator=%x2C)"; }
+describe=""
+if [ -n "$message" ] && [ "$(trailer Orchestra-Save)" = automatic ]; then describe=--allow-empty; fi
+if [ -n "$describe" ] || ! git diff --cached --quiet; then
+  [ -z "$auto" ] || message=${message:-"saved automatically, possibly in the middle of a step"}
+  printf 'WIP #%s: %s\n\nOrchestra-Session: %s\n%s' "$number" "${message:-work in progress}" \
+    "$session" "${auto:+Orchestra-Save: automatic
+}" |
+    git commit -q $describe -F - || fail 1 "the commit was refused, for example by a commit hook"
 fi
 git ls-files --others --exclude-standard --full-name "$(git rev-parse --show-toplevel)" |
   sed 's/^/not included, name it to add it: /'
