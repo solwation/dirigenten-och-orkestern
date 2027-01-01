@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- ORCHESTRA.md *Push unfinished work*: agents push to `orkester/issue-<N>` after each
+  finished step and before about 15 minutes of changes are unpushed. The new
+  `scripts/checkpoint.sh` commits with the session and the next step, and stops when
+  somebody else has continued on the branch. The pushes count as signs of life, a takeover
+  continues on the branch, and the delivery to main is one squashed commit. Agents that
+  ran out of tokens had often left their work unpushed, so a successor had to start again.
+  **Consumer hosts:** exclude `orkester/**` from CI on push, say whether cloud sessions may
+  push there, and copy `.github/workflows/delete-issue-branch.yml` if sessions may not
+  delete branches (#130).
+
 ## 0.21.0 — 2026-12-31
 
 - COORDINATION.md *Take over a silent claim*: when a session has written nothing for 4
