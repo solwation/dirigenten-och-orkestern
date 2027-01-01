@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.22.0 — 2027-01-01
+
 - ORCHESTRA.md *Push unfinished work*: agents push to `orkester/issue-<N>` after each
   finished step and before about 15 minutes of changes are unpushed. The new
   `scripts/checkpoint.sh` commits with the session and the next step, and stops when
