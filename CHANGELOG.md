@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.23.1 — 2027-01-01
+
 - `scripts/checkpoint-hook.py` leaves out files whose names look like secrets everywhere, not
   only among new files. In 0.23.0 an automatic save included changes to such files when Git
   already tracked them, and commits not yet pushed that contained them. Other changes are
