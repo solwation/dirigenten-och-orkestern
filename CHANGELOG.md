@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `scripts/checkpoint-hook.py` leaves out files whose names look like secrets everywhere, not
+  only among new files. In 0.23.0 an automatic save included changes to such files when Git
+  already tracked them, and commits not yet pushed that contained them. Other changes are
+  still saved, the local work is untouched, and the agent is told what was left out. The
+  filter looks at names, never at contents. `scripts/checkpoint.sh` works as before when an
+  agent runs it. **Consumer hosts:** do not switch the hook on with 0.23.0; if you have, check
+  the `orkester/*` branches for such files and replace any real secret in them (#134).
+
 ## 0.23.0 — 2027-01-01
 
 - `scripts/checkpoint-hook.py`, a Claude Code hook, saves unfinished work without the agent

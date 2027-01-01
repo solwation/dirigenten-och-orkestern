@@ -36,7 +36,7 @@ class HookTests(unittest.TestCase):
                                              ORCHESTRA_CHECKPOINT_MINUTES=minutes))
         self.assertEqual((done.returncode, done.stderr), (0, ""))
         answer = json.loads(done.stdout) if done.stdout else {}
-        self.assertNotIn("failed:", answer.get("systemMessage", ""))
+        self.assertNotIn("checkpoint-hook.py failed", answer.get("systemMessage", ""))
         return answer.get("systemMessage") or answer.get(
             "hookSpecificOutput", {}).get("additionalContext", "")
 
@@ -110,8 +110,105 @@ class HookTests(unittest.TestCase):
         self.assertIn("NOT saved: .env, sub/local.settings.json", self.hook())
         tip = self.tip()
         self.git("add", ".env")
-        self.assertIn(".env is staged and looks like a secret", self.hook("Stop"))
+        self.assertIn("Not saved: .env", self.hook("Stop"))
+        self.assertEqual((self.tip(), self.git("diff", "--cached", "--name-only")), (tip, ".env"))
+
+    def tracked_secrets(self, *names):
+        """Commit harmless placeholders under excluded names on main, and start from there."""
+        for name in names:
+            (self.main / name).write_text("placeholder\n")
+        self.git("add", "-f", *names, cwd=self.main)
+        self.git("commit", "-q", "-m", "placeholders", cwd=self.main)
+        self.git("push", "-q", "origin", "main", cwd=self.main)
+        self.git("reset", "-q", "--hard", "origin/main")
+
+    def test_changes_to_tracked_secrets_are_left_out_and_the_rest_is_saved(self):
+        self.tracked_secrets(".env", "app.pem", ".env.example")
+        self.hook()
+        (self.work / ".env").write_text("unstaged\n")
+        (self.work / "app.pem").write_text("staged\n")
+        self.git("add", "app.pem")
+        self.git("mv", "sub/other.txt", "secret-å.txt")  # an ordinary file gets such a name
+        (self.work / "new.key").write_text("staged\n")
+        self.git("add", "new.key")
+        (self.work / "file.txt").write_text("edited\n")
+        (self.work / ".env.example").write_text("edited\n")
+        self.hook("Stop")
+        self.assertEqual(self.remote("diff", "--name-status", "main", BRANCH).splitlines(),
+                         ["M\t.env.example", "M\tfile.txt", "D\tsub/other.txt"])
+        self.assertIn("NOT saved: .env, app.pem, new.key, secret-å.txt", self.hook())
+        # the local work is as it was: changed or staged, nothing lost
+        self.assertEqual(self.git("-c", "core.quotePath=false", "status", "--porcelain").split("\n"),
+                         ["M .env", "M  app.pem", "A  new.key", "A  secret-å.txt"])
+        self.assertEqual((self.work / ".env").read_text(), "unstaged\n")
+        tip = self.tip()
+        self.assertIn("Not saved: .env", self.hook("Stop"))  # nothing else is left to save
+        self.assertEqual(self.hook("Stop"), "")  # said once
         self.assertEqual(self.tip(), tip)
+
+    def test_unpushed_commits_with_secrets_stop_the_push(self):
+        self.hook()
+        (self.work / "app.pem").write_text("placeholder\n")
+        self.git("add", "app.pem")
+        self.git("commit", "-q", "-m", "By hand")
+        self.git("rm", "-q", "app.pem")
+        self.git("commit", "-q", "-m", "Removed again, but still in the history")
+        (self.work / "file.txt").write_text("edited\n")
+        head = self.git("rev-parse", "HEAD")
+        self.assertIn("unpushed commits contain app.pem", self.hook("Stop"))
+        self.assertEqual((self.tip(), self.git("rev-parse", "HEAD")), ("", head))
+        self.assertEqual(self.git("status", "--porcelain"), "M file.txt")
+        # a deliberate checkpoint publishes it, and the automatic saves go on from there
+        subprocess.run(["sh", str(CHECKPOINT)], cwd=self.work, env=ENV, check=True,
+                       capture_output=True)
+        (self.work / "file.txt").write_text("again\n")
+        self.assertEqual(self.hook("Stop"), "")
+        self.assertEqual(self.remote("show", f"{BRANCH}:file.txt"), "again")
+
+    def test_merges(self):
+        self.tracked_secrets(".env")
+        self.hook()
+        (self.work / "file.txt").write_text("edited\n")
+        self.git("commit", "-q", "-am", "Work")
+        # main changes the placeholder; merging that publishes nothing new
+        (self.main / ".env").write_text("changed on main\n")
+        self.git("commit", "-q", "-am", "On main", cwd=self.main)
+        self.git("push", "-q", "origin", "main", cwd=self.main)
+        self.git("merge", "-q", "--no-edit", "origin/main")
+        self.assertEqual(self.hook("Stop"), "")
+        tip = self.tip()
+        self.assertEqual(tip, self.git("rev-parse", "HEAD"))
+        # a merge that itself adds such a file does
+        self.git("switch", "-q", "-c", "side", "HEAD~1")
+        self.git("commit", "-q", "--allow-empty", "-m", "Side")
+        self.git("switch", "-q", "work")
+        self.git("merge", "-q", "--no-ff", "--no-commit", "side")
+        (self.work / "app.pem").write_text("placeholder\n")
+        self.git("add", "app.pem")
+        self.git("commit", "-q", "-m", "Merge with more")
+        self.assertIn("unpushed commits contain app.pem", self.hook("Stop"))
+        self.assertEqual(self.tip(), tip)
+
+    def test_a_commit_hook_cannot_add_a_secret_to_the_push(self):
+        self.hook()
+        (self.work / "file.txt").write_text("edited\n")
+        add = self.main / ".git" / "hooks" / "pre-commit"
+        add.parent.mkdir(exist_ok=True)
+        add.write_text("#!/bin/sh\necho placeholder > app.pem; git add app.pem\n")
+        add.chmod(0o755)
+        self.assertIn("unpushed commits contain app.pem", self.hook("Stop"))
+        self.assertEqual(self.tip(), "")
+
+    def test_a_refused_commit_leaves_the_index_alone(self):
+        self.hook()
+        (self.work / "file.txt").write_text("edited\n")
+        refuse = self.main / ".git" / "hooks" / "pre-commit"
+        refuse.parent.mkdir(exist_ok=True)
+        refuse.write_text("#!/bin/sh\necho lint failed >&2; exit 1\n")
+        refuse.chmod(0o755)
+        self.assertIn("lint failed", self.hook("Stop"))
+        self.assertEqual(self.git("diff", "--name-only"), "file.txt")
+        self.assertEqual(self.tip(), "")
 
     def test_other_sessions_and_unclaimed_checkouts_are_left_alone(self):
         other = self.worktree("other", "second", issue="owner/repo#58")

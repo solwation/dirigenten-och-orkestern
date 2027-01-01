@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Claude Code hook: save unfinished work without the agent having to remember it.
 
-Runs scripts/checkpoint.sh for the claimed checkouts this Claude session works in: after a
+Commits and pushes, as scripts/checkpoint.sh does, in the claimed checkouts this Claude
+session works in: after a
 tool call when about 10 minutes have passed since the last commit or save, and always when
 the turn or the session ends. Register it for PostToolUse, Stop, StopFailure (a usage limit
 or another API error ended the turn) and SessionEnd; INSTALL.md has the settings.
 
 A checkout counts as claimed when its git directory has an orchestra-claim marker. It
 belongs to the Claude session that creates it or first works in it; another one takes it
-over by editing a file there, when the marker changes, or after 4 quiet hours. Only tracked files and new
-files written with the file tools are saved. Left alone: main, a detached HEAD, a deliver-*
+over by editing a file there, when the marker changes, or after 4 quiet hours.
+
+Saved are changes to tracked files and new files written with the file tools. A file whose
+name is in SECRETS is always left out, also when it is tracked or staged, and nothing is
+pushed while an unpushed commit holds one. Only names are checked, never contents. Left alone: main, a detached HEAD, a deliver-*
 branch, a merge, squash or rebase in progress, and an issue branch deleted on origin.
 
 ORCHESTRA_CHECKPOINT_MINUTES sets the interval; 0 turns the hook off. The hook always exits
@@ -19,6 +23,7 @@ from fnmatch import fnmatch
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -29,7 +34,6 @@ except ImportError:  # Windows
     fcntl = None
     import msvcrt
 
-CHECKPOINT = Path(__file__).resolve().with_name("checkpoint.sh")
 OWNER_LIMIT = 4 * 3600
 NEW_MARKER = 600
 NAMED, INSIDE, EDITED = range(3)  # how an event concerns a checkout
@@ -41,11 +45,38 @@ IN_PROGRESS = ("MERGE_HEAD", "SQUASH_MSG", "CHERRY_PICK_HEAD", "REVERT_HEAD", "B
                "rebase-merge", "rebase-apply")
 
 
-def git(root, *args):
+def run(root, *args, index=None, stdin=""):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
-    done = subprocess.run(["git", "-C", str(root), *args], env=env, capture_output=True,
-                          encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+    if index:
+        env["GIT_INDEX_FILE"] = str(index)
+    return subprocess.run(["git", "-C", str(root), *args], env=env, capture_output=True,
+                          encoding="utf-8", errors="surrogateescape", input=stdin)
+
+
+def git(root, *args, **kwargs):
+    done = run(root, *args, **kwargs)
     return done.stdout.strip() if done.returncode == 0 else None
+
+
+def must(root, *args, **kwargs):
+    done = run(root, *args, **kwargs)
+    if done.returncode:
+        raise Failed(f"git {args[0]}: {(done.stderr or done.stdout).strip()[-600:]}")
+    return done.stdout
+
+
+class Failed(Exception):
+    """A save that did not succeed, with the reason."""
+
+
+def split(output):
+    return [name for name in output.split("\0") if name]
+
+
+def listing(names, limit=10):
+    more = f" and {len(names) - limit} more" if len(names) > limit else ""
+    shown = ", ".join(sorted(names)[:limit]) + more
+    return shown.encode("utf-8", "replace").decode("utf-8")
 
 
 def secret(name):
@@ -111,36 +142,70 @@ class Checkout:
                 time.sleep(0.2)
 
     def written_files(self):
-        """New files from the file tools that Git neither tracks nor ignores: safe, withheld."""
+        """New files from the file tools that Git neither tracks nor ignores."""
         if not self.files.is_file():
-            return [], []
+            return []
         names = sorted(set(self.files.read_text(encoding="utf-8").splitlines()))
-        new = git(self.root, "--literal-pathspecs", "ls-files", "-z", "--others",
-                  "--exclude-standard", "--", *names) if names else ""
-        new = [n for n in (new or "").split("\0") if n]
-        return [n for n in new if not secret(n)], [n for n in new if secret(n)]
+        return split(must(self.root, "--literal-pathspecs", "ls-files", "-z", "--others",
+                          "--exclude-standard", "--", *names)) if names else []
+
+    def prepare(self, index):
+        """Put what to save in a copy of the index. Return the changed paths and those left out."""
+        shutil.copyfile(self.dir / "index", index)
+        paths = ("--pathspec-from-file=-", "--pathspec-file-nul")
+        must(self.root, "add", "-u", ":/", index=index)
+        new = [name for name in self.written_files() if not secret(name)]
+        if new:
+            must(self.root, "--literal-pathspecs", "add", *paths, index=index, stdin="\0".join(new))
+        diff = ("diff", "--cached", "--name-only", "-z", "--no-renames")
+        # a deletion publishes nothing
+        left = [n for n in split(must(self.root, *diff, "--diff-filter=d", index=index)) if secret(n)]
+        if left:
+            must(self.root, "--literal-pathspecs", "reset", "-q", *paths, index=index,
+                 stdin="\0".join(left))
+        return split(must(self.root, *diff, index=index)), left
+
+    def unpushed_secrets(self, commit):
+        """Say which commits a push would publish too much with, or None."""
+        # -c: of a merge, only what it adds itself; what it brings in is in other commits
+        held = {n for n in split(must(
+            self.root, "log", "-c", "--format=", "--name-only", "-z", "--no-renames",
+            "--diff-filter=d", commit, "--not", "--remotes=origin")) if secret(n)}
+        return held and (f"Not saved: unpushed commits contain {listing(held)}, and the names look "
+                         "like secrets. Run checkpoint.sh if they are safe to publish; otherwise "
+                         "take them out of those commits first.") or None
 
     def save(self, state):
         """Return (problem, text); text is None when there is nothing to tell."""
+        index = self.dir / "orchestra-hook-index"
+        try:
+            return self.save_with(index, state)
+        except Failed as error:
+            return True, f"Automatic save failed: {error}"
+        finally:
+            index.unlink(missing_ok=True)
+
+    def save_with(self, index, state):
         root, branch = self.root, self.branch
         current = git(root, "symbolic-ref", "-q", "--short", "HEAD")
         if (not current or current in ("main", "master") or current.startswith("deliver-")
-                or any((self.dir / n).exists() for n in IN_PROGRESS)):
+                or any((self.dir / n).exists() for n in IN_PROGRESS)
+                or must(root, "ls-files", "-u")):
             return False, None
-        new, withheld = self.written_files()
+        changed, left = self.prepare(index)
         remote = f"refs/remotes/origin/{branch}"
         known = git(root, "rev-parse", "-q", "--verify", remote)
-        changed = bool(new) or git(root, "status", "--porcelain", "--untracked-files=no") != ""
         if not changed and any(
                 git(root, "merge-base", "--is-ancestor", "HEAD", ref) is not None
                 for ref in (remote, "refs/remotes/origin/HEAD", "refs/remotes/origin/main",
                             "refs/remotes/origin/master")):
+            if left:
+                return True, (f"Not saved: {listing(left)}, because the names look like secrets. "
+                              "checkpoint.sh publishes them if that is safe.")
             return False, None
-        staged = git(root, "diff", "--cached", "--name-only", "--diff-filter=A") or ""
-        staged = [n for n in staged.splitlines() if secret(n)]
-        if staged:
-            return True, (f"Not saved: {', '.join(staged)} is staged and looks like a secret. "
-                          "Unstage it, or commit it yourself if it is safe to publish.")
+        held = self.unpushed_secrets("HEAD")
+        if held:
+            return True, held
 
         listed = git(root, "ls-remote", "--heads", "origin", f"refs/heads/{branch}")
         if listed is None:
@@ -163,24 +228,33 @@ class Checkout:
                               "If it is no longer yours, follow 'The returning owner' in "
                               "COORDINATION.md.")
 
-        env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
-        done = subprocess.run(
-            ["sh", str(CHECKPOINT), "--auto", "--branch", branch, "--", *new],
-            cwd=root, env=env, capture_output=True, encoding="utf-8", errors="replace",
-            stdin=subprocess.DEVNULL)
-        if done.returncode:
-            return True, f"Automatic save failed. {done.stderr.strip()[-600:]}"
-        if "PUSHED" not in done.stdout:
-            return False, None
+        if changed:
+            must(root, "commit", "-q", "-F", "-", index=index, stdin=(
+                f"WIP #{self.number}: saved automatically, possibly in the middle of a step\n\n"
+                f"Orchestra-Session: {self.session}\nOrchestra-Save: automatic\n"))
+            # the agent's own index follows for these files only; the ones left out stay staged
+            for wait in (0.1, 0.3, 1, 3, 0):  # another command can hold the index for a moment
+                done = run(root, "--literal-pathspecs", "reset", "-q", "--pathspec-from-file=-",
+                           "--pathspec-file-nul", stdin="\0".join(changed))
+                if done.returncode == 0:
+                    break
+                time.sleep(wait)
+            else:
+                raise Failed("the commit is made, but the index is locked. Run: git reset -q")
+        # exactly the commit that is checked, whatever a commit hook or another command did
+        commit = must(root, "rev-parse", "HEAD").strip()
+        held = self.unpushed_secrets(commit)
+        if held:
+            return True, held
+        must(root, "push", "-q", "origin", f"{commit}:refs/heads/{branch}")
         state["pushed"] = branch
-        left = [line.partition("it: ")[2] for line in done.stdout.splitlines()
-                if line.startswith("not included")]
+        left += split(must(root, "ls-files", "-z", "--others", "--exclude-standard"))
         text = (f"Saved automatically to {branch}. Say what is done and what comes next with "
                 "checkpoint.sh -m at your next step.")
         if left:
-            more = f" and {len(left) - 10} more" if len(left) > 10 else ""
-            text += (f" New files that are NOT saved: {', '.join(left[:10])}{more}. Name them to "
-                     "checkpoint.sh if they belong to the work and hold no secrets.")
+            text += (f" NOT saved: {listing(left)}. They are new files or have names that look "
+                     "like secrets. Save them with checkpoint.sh, which wants new files named, if "
+                     "they belong to the work and are safe to publish.")
         return False, text
 
 

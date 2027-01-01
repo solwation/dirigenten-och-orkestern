@@ -87,10 +87,17 @@ sessions get it too:
 }
 ```
 
-It needs Python 3, and Git Bash on Windows. It saves tracked files and new files the agent
-wrote with the file tools, never ignored files or names that look like secrets (`.env`,
-`*.pem`, `local.settings.json` and similar). It does not read the contents, so a secret
-written into an ordinary file is pushed like any other change. The project's own commit and
+It needs Python 3, and Git Bash on Windows. It saves changes to tracked files and new files
+the agent wrote with the file tools, except new files that Git ignores. A file whose name
+looks like a secret (`.env`, `*.pem`, `local.settings.json`, `*secret*` and the others under
+`SECRETS` in the script) is always left out, also when it is tracked, staged or already in an
+unpushed commit, and the agent is told. `CredentialService.cs` has such a name too; the agent
+saves it with `scripts/checkpoint.sh`, which has no such filter.
+
+**This is a filter on file names, not a search for secrets.** Nothing reads the contents, so a
+key written into an ordinary file is pushed like any other change. Use a real scanner, such as
+GitHub's push protection, for that. Do not switch the hook on with v0.23.0, which saved
+changes to tracked files in spite of their names. The project's own commit and
 push hooks still run and can refuse a save; the agent is told. `ORCHESTRA_CHECKPOINT_MINUTES`
 under `env` in the same file changes the interval, and `0` turns the hook off, for example
 in one person's `.claude/settings.local.json`.

@@ -15,8 +15,8 @@
 # sign of progress. A commit that is only on another branch is pushed to this one too.
 # Never forces a push.
 #
-# --auto is for checkpoint-hook.py: it marks the commit as an automatic save. A later -m
-# without changes then adds the description that the save lacks, as an empty commit.
+# After an automatic save by checkpoint-hook.py, -m without changes adds the description that
+# the save lacks, as an empty commit.
 #
 #   exit 0  pushed, or nothing new to push
 #   exit 1  not pushed; a commit already made is kept in this checkout
@@ -25,14 +25,13 @@
 set -u
 fail() { code=$1; shift; echo "NOT PUSHED: $*" >&2; exit "$code"; }
 
-message=""; branch=""; auto=""
+message=""; branch=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -m|--branch)
       [ $# -ge 2 ] && [ -n "$2" ] || fail 2 "$1 needs a value"
       if [ "$1" = -m ]; then message=$2; else branch=$2; fi
       shift 2 ;;
-    --auto) auto=1; shift ;;
     -h|--help) sed -n '2,/^[^#]/{/^#/p;}' "$0"; exit 0 ;;
     --) shift; break ;;
     -*) fail 2 "unknown option $1" ;;
@@ -59,10 +58,8 @@ trailer() { git log -1 --format="%(trailers:key=$1,valueonly,separator=%x2C)"; }
 describe=""
 if [ -n "$message" ] && [ "$(trailer Orchestra-Save)" = automatic ]; then describe=--allow-empty; fi
 if [ -n "$describe" ] || ! git diff --cached --quiet; then
-  [ -z "$auto" ] || message=${message:-"saved automatically, possibly in the middle of a step"}
-  printf 'WIP #%s: %s\n\nOrchestra-Session: %s\n%s' "$number" "${message:-work in progress}" \
-    "$session" "${auto:+Orchestra-Save: automatic
-}" |
+  printf 'WIP #%s: %s\n\nOrchestra-Session: %s\n' "$number" "${message:-work in progress}" \
+    "$session" |
     git commit -q $describe -F - || fail 1 "the commit was refused, for example by a commit hook"
 fi
 git ls-files --others --exclude-standard --full-name "$(git rev-parse --show-toplevel)" |
