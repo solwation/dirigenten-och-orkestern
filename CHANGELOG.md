@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Automatic checkpoints save new files only at exact paths written under the current
+  claim. Replacing a file with a directory, using a multiline filename or changing
+  claims no longer pulls unrelated files into the issue branch. After upgrading,
+  explicitly save any still-untracked files written by the old hook with
+  `scripts/checkpoint.sh` after reviewing them (#135).
+
 ## 0.23.1 — 2027-01-01
 
 - `scripts/checkpoint-hook.py` leaves out files whose names look like secrets everywhere, not

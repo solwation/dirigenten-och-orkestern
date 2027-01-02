@@ -100,6 +100,33 @@ class HookTests(unittest.TestCase):
             "WIP #57: parser done; next: tests",
             "WIP #57: saved automatically, possibly in the middle of a step"])
 
+    def test_written_path_is_not_a_directory_pattern(self):
+        self.write("notes")
+        notes = self.work / "notes"
+        notes.unlink()
+        notes.mkdir()
+        (notes / "local.txt").write_text("unrelated")
+        self.write("ok.txt")
+        self.hook("Stop")
+        self.assertEqual(self.remote("ls-tree", "--name-only", BRANCH, "notes", "ok.txt"), "ok.txt")
+
+    def test_written_paths_belong_to_one_claim(self):
+        self.write("previous.txt")
+        marker = Path(self.git("rev-parse", "--absolute-git-dir")) / "orchestra-claim"
+        marker.write_text("issue=owner/repo#58\nsession=second\n")
+        self.write("current.txt", session="claude-2")
+        self.hook("Stop", session="claude-2")
+        self.assertEqual(self.remote("ls-tree", "--name-only", "orkester/issue-58",
+                                     "previous.txt", "current.txt"), "current.txt")
+
+    @unittest.skipIf(os.name == "nt", "Windows forbids newlines in filenames")
+    def test_multiline_name_is_one_path(self):
+        (self.work / "local.txt").write_text("unrelated")
+        self.write("notes\r\nlocal.txt")
+        self.hook("Stop")
+        self.assertEqual(self.remote("show", f"{BRANCH}:notes\r\nlocal.txt"), "new")
+        self.assertEqual(self.remote("ls-tree", "--name-only", BRANCH, "local.txt"), "")
+
     def test_secrets_and_ignored_files_are_never_saved(self):
         (self.work / ".gitignore").write_text("*.log\n")
         for name in (".gitignore", ".env", "sub/local.settings.json", "run.log", ".env.example"):
