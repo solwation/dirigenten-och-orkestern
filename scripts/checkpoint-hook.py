@@ -162,7 +162,9 @@ class Checkout:
 
     def prepare(self, index):
         """Put what to save in a copy of the index. Return the changed paths and those left out."""
-        shutil.copyfile(self.dir / "index", index)
+        # Git rechecks same-size edits as new as the index. A fresh timestamp
+        # on the copy would make those edits look older and safe to skip.
+        shutil.copy2(self.dir / "index", index)
         paths = ("--pathspec-from-file=-", "--pathspec-file-nul")
         must(self.root, "add", "-u", ":/", index=index)
         new = [name for name in self.written_files() if not secret(name)]
