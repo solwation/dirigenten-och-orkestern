@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.23.2 — 2027-01-02
+
 - Automatic checkpoints preserve the Git index timestamp so that a rapid edit of
   the same size as the previous version is saved too (#136).
 - Automatic checkpoints save new files only at exact paths written under the current
